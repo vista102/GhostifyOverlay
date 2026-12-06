@@ -17,8 +17,6 @@ namespace DonQuixoteOverlay.KeyViewerContents
         public bool IsGhost;
         public float FinalSizeY;
         public bool FinishSize;
-        public bool FinishSizeSetup;
-        public bool SizeOver;
         private RawRain(Key key, long startTime, bool isGhost) => Init(key, startTime, isGhost);
         private void Init(Key key, long startTime, bool isGhost)
         {
@@ -31,7 +29,7 @@ namespace DonQuixoteOverlay.KeyViewerContents
         private void Reset()
         {
             FinalSizeY = 0;
-            FinishSize = FinishSizeSetup = SizeOver = false;
+            FinishSize = false;
         }
 
         public void Finish(long time)
