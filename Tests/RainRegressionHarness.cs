@@ -116,7 +116,7 @@ namespace DonQuixoteOverlay {
 }
 namespace DonQuixoteOverlay.KeyViewerContents {
     public sealed class Key {
-        public int Color,SiblingIndex;
+        public int Color,SiblingIndex; public float RainWidth;
         public RainPool RainPool;
         public RawRain LastRain,LastGhostRain;
     }

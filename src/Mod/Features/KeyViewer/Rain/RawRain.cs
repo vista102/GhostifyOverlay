@@ -22,7 +22,7 @@ namespace DonQuixoteOverlay.KeyViewerContents
         {
             Key = key;
             StartTime = startTime;
-            XSize = KeyViewerMetrics.RainWidth(key.Color);
+            XSize = key.RainWidth > 0 ? key.RainWidth : KeyViewerMetrics.RainWidth(key.Color);
             IsGhost = isGhost;
         }
 

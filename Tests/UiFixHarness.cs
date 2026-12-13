@@ -89,7 +89,58 @@ namespace DonQuixoteOverlay {
         private static readonly List<string> Results = new List<string>();
         private static void Check(bool value,string label) { if(!value)throw new Exception("FAIL "+label);Results.Add("PASS "+label); }
         public static string[] Run() {
-            Results.Clear();Layout();Shadow();Capture();return Results.ToArray();
+            Results.Clear();Layout();PixelGrid();Shadow();Capture();return Results.ToArray();
+        }
+        // Scales cover 1080p, 1440p (4/3), 900p and saved viewer sizes; gaps include
+        // slider values with fractions. Every rendered edge must be a whole pixel.
+        private static void PixelGrid() {
+            float[] scales={1f,4f/3f,900f/1080f,.8f,.8f*4f/3f,1.875f,.37f};
+            float[] gaps={0f,3f,3.4271f,4f,4.6f,7.5f,12.3f,30f};
+            var styles=new[]{KeyViewerContents.KeyviewerStyle.Key4,KeyViewerContents.KeyviewerStyle.Key8,KeyViewerContents.KeyviewerStyle.Key10,KeyViewerContents.KeyviewerStyle.Key12,KeyViewerContents.KeyviewerStyle.Key16};
+            bool equalWidths=true,equalGaps=true,rowsEnd=true,rowsStart=true,whole=true,rowGap=true,rain=true,feet=true;
+            foreach(float scale in scales)foreach(float gap in gaps){
+                var grid=KeyViewerContents.KeyViewerPixelGrid.For(scale,gap);
+                Func<float,double> px=u=>u*(double)scale;
+                Func<float,bool> isWhole=u=>Math.Abs(px(u)-Math.Round(px(u)))<1e-3;
+                double side=Math.Round(px(grid.Side)),space=Math.Round(px(grid.Gap));
+                foreach(var style in styles){
+                    var slots=grid.Hands(style,true);
+                    var keys=slots.Where(s=>s.Index>=0).ToList();
+                    var top=keys.Where(s=>s.RainRow==0).OrderBy(s=>s.X).ToList();
+                    equalWidths&=keys.All(s=>Math.Abs(px(s.Width)-side)<1e-3);
+                    for(int i=1;i<top.Count;i++)equalGaps&=Math.Abs(px(top[i].X)-px(top[i-1].X+top[i-1].Width)-space)<1e-3;
+                    var total=slots.Single(s=>s.Index==-2);var kps=slots.Single(s=>s.Index==-1);var last=top[top.Count-1];
+                    rowsEnd&=Math.Abs(px(total.X+total.Width)-px(last.X+last.Width))<1e-3;
+                    rowsStart&=px(kps.X)==0 && px(top[0].X)==0;
+                    var bottoms=new Dictionary<float,double>();
+                    foreach(var s in slots){
+                        whole&=isWhole(s.X)&&isWhole(s.X+s.Width);
+                        float centre,height;grid.Vertical(s.Y+215.3f,s.Height,out centre,out height);
+                        whole&=isWhole(centre-height/2)&&isWhole(height);
+                        bottoms[s.Y]=px(centre-height/2);
+                    }
+                    var rows=bottoms.OrderBy(p=>p.Key).Select(p=>p.Value).ToList();
+                    if(style==KeyViewerContents.KeyviewerStyle.Key16)rowGap&=Math.Abs(rows[rows.Count-1]-(rows[rows.Count-2]+side)-space)<1e-3;
+                    else rowGap&=Math.Abs(rows[rows.Count-1]-(rows[0]+side)-space)<1e-3;
+                }
+                var footSlots=grid.Feet(16);
+                foreach(var row in footSlots.GroupBy(s=>s.Y)){
+                    var ordered=row.OrderBy(s=>s.X).ToList();
+                    for(int i=1;i<ordered.Count;i++)feet&=Math.Abs(px(ordered[i].X)-px(ordered[i-1].X+ordered[i-1].Width)-space)<1e-3;
+                    feet&=ordered.All(s=>isWhole(s.X)&&isWhole(s.Width));
+                }
+                double front=px(grid.RainWidth(1)),back=px(grid.RainWidth(2));
+                rain&=Math.Abs(front-side)<1e-3 && Math.Abs(back-Math.Round(back))<1e-3 && Math.Round(side-back)%2==0 && back>=1;
+            }
+            Check(equalWidths,"pixel grid gives every hand key the same whole-pixel width");
+            Check(equalGaps,"pixel grid keeps every gap in a row the same whole number of pixels");
+            Check(rowsEnd && rowsStart,"KPS / Total start and end on the same pixel as the key row");
+            Check(whole,"every key edge lands on a whole pixel, including saved Y offsets");
+            Check(rowGap,"the gap between rows matches the gap between keys in pixels");
+            Check(feet,"foot keys keep whole-pixel edges and equal gaps");
+            Check(rain,"rain bars match the key width or stay centred on whole pixels");
+            var unit=KeyViewerContents.KeyViewerPixelGrid.For(0,3.4271f);
+            Check(styles.All(style=>unit.Hands(style,true).Select(s=>s.X+","+s.Y+","+s.Width+","+s.Height).SequenceEqual(KeyViewerContents.KeyViewerGeometry.HandsWithGap(style,true,3.4271f).Select(s=>s.X+","+s.Y+","+s.Width+","+s.Height))),"without a pixel scale the grid leaves the unit layout unchanged");
         }
         private static void Layout() {
             var viewer=new KeyViewerContents.KeyViewer();viewer.Build(16);

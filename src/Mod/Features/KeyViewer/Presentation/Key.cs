@@ -13,6 +13,8 @@ namespace DonQuixoteOverlay.KeyViewerContents
         public Image Background;
         public Outline Outline;
         public int Color, SiblingIndex, CounterIndex;
+        // Rain bar width on the viewer's pixel grid; 0 before the first layout.
+        public float RainWidth;
         public RainPool RainPool;
         public RawRain LastRain, LastGhostRain;
         private bool _requested, _current;

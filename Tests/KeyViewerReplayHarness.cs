@@ -396,7 +396,7 @@ namespace DonQuixoteOverlay.KeyViewerContents
     public sealed class TextValue { public string text; }
     public sealed class Key
     {
-        public int Color;
+        public int Color; public float RainWidth;
         public bool Pressed;
         public TextValue Value = new();
         public RawRain LastRain, LastGhostRain;

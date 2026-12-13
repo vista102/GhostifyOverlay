@@ -28,7 +28,8 @@ namespace DonQuixoteOverlay.KeyViewerContents
         public static long CurrentTicks => ReplayApiBridge.TryGetReplayTicks(out long ticks) ? ticks : Stopwatch.Elapsed.Ticks;
 
         private bool _built, _visible, _focused = true;
-        private float _builtY;
+        private Canvas _canvas;
+        private float _layoutCanvasScale;
         internal volatile bool CaptureRequested;
         internal int CapturedKeyCode;
         internal int CaptureAfterFrame;
@@ -79,7 +80,7 @@ namespace DonQuixoteOverlay.KeyViewerContents
             KeyViewerStore.Normalize(Settings);
             KeyViewerObject = new GameObject("DonQuixoteOverlay.KeyViewer", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
             KeyViewerObject.transform.SetParent(transform, false);
-            var canvas = KeyViewerObject.GetComponent<Canvas>();
+            var canvas = _canvas = KeyViewerObject.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 7100;
             var scaler = KeyViewerObject.GetComponent<CanvasScaler>();
@@ -97,7 +98,6 @@ namespace DonQuixoteOverlay.KeyViewerContents
             Updater = KeyViewerObject.AddComponent<KeyViewerUpdater>();
             Updater.enabled = false;
             Keys = new Key[FootOutIndex];
-            _builtY = Settings.YLocation;
             switch (Settings.KeyViewerStyle)
             {
                 case KeyviewerStyle.Key12:
@@ -114,6 +114,7 @@ namespace DonQuixoteOverlay.KeyViewerContents
             var foot = GetFootKeyCode();
             if (foot.Length > 0)
                 InitializeFootKeyViewer(foot.Length);
+            ApplyLayout();
             Updater.enabled = false;
             _pressTimes = new();
             RebuildKeyBinding();
@@ -157,6 +158,10 @@ namespace DonQuixoteOverlay.KeyViewerContents
         {
             if (!_built)
                 return;
+            // The canvas scaler sets its factor after the build, and again whenever
+            // the output size changes; place the keys again for the new pixel size.
+            if (_canvas != null && _canvas.scaleFactor != _layoutCanvasScale)
+                ApplyLayout();
             if (ReplayApiBridge.IsReplayActive)
             {
                 RefreshReplayFrame();
@@ -211,24 +216,42 @@ namespace DonQuixoteOverlay.KeyViewerContents
             RainManager?.RefreshColors();
         }
 
-        internal void ApplyPosition()
+        internal void ApplyPosition() => ApplyLayout();
+
+        // Positions every key on whole screen pixels for the current canvas scale,
+        // viewer size, position and gap. See KeyViewerPixelGrid.
+        private void ApplyLayout()
         {
-            if (KeyViewerSizeObject == null)
+            if (KeyViewerSizeObject == null || Keys == null)
                 return;
-            var rect = (RectTransform)KeyViewerSizeObject.transform;
-            rect.anchoredPosition = new Vector2(Settings.XLocation, 0);
-            rect.localScale = new Vector3(Settings.Size, Settings.Size, 1);
-            float delta = Settings.YLocation - _builtY;
-            _builtY = Settings.YLocation;
-            if (delta != 0 && Keys != null)
+            float canvasScale = _canvas != null && _canvas.scaleFactor > 0 ? _canvas.scaleFactor : 1f;
+            _layoutCanvasScale = _canvas != null ? _canvas.scaleFactor : canvasScale;
+            var root = (RectTransform)KeyViewerSizeObject.transform;
+            root.localScale = new Vector3(Settings.Size, Settings.Size, 1);
+            root.anchoredPosition = new Vector2(Mathf.Floor(Settings.XLocation * canvasScale + .5f) / canvasScale, 0);
+            var grid = KeyViewerPixelGrid.For(canvasScale * Settings.Size, Settings.KeyGap);
+            foreach (var slot in grid.Hands(Settings.KeyViewerStyle, true))
+                Place(slot.Index == -1 ? Kps : slot.Index == -2 ? Total : Keys[slot.Index], slot, Settings.YLocation, grid);
+            int feet = GetFootKeyCode().Length;
+            if (feet > 0)
+                foreach (var slot in grid.Feet(feet))
+                    Place(Keys[slot.Index], slot, 0, grid);
+        }
+
+        private static void Place(Key key, KeyViewerSlot slot, float yOffset, KeyViewerPixelGrid grid)
+        {
+            if (key == null || key.GameObject == null)
+                return;
+            var rect = (RectTransform)key.GameObject.transform;
+            grid.Vertical(slot.Y + yOffset, slot.Height, out float y, out float height);
+            float width = grid.Snap(slot.Width);
+            rect.sizeDelta = new Vector2(width, height);
+            rect.anchoredPosition = new Vector2(grid.Snap(slot.X), y);
+            key.RainWidth = grid.RainWidth(key.Color);
+            if (key.RainPool != null && key.RainPool.Transform != null && key.RainPool.Transform.parent == rect)
             {
-                for (int i = 0; i < HandOutIndex; i++)
-                    if (Keys[i] != null)
-                        ((RectTransform)Keys[i].GameObject.transform).anchoredPosition += new Vector2(0, delta);
-                if (Kps != null)
-                    ((RectTransform)Kps.GameObject.transform).anchoredPosition += new Vector2(0, delta);
-                if (Total != null)
-                    ((RectTransform)Total.GameObject.transform).anchoredPosition += new Vector2(0, delta);
+                key.RainPool.Transform.sizeDelta = new Vector2(width, 0f);
+                key.RainPool.Transform.anchoredPosition = new Vector2(0f, grid.Snap(KeyViewerMetrics.RainOffset));
             }
         }
 

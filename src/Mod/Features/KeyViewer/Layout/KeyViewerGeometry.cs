@@ -7,26 +7,36 @@ namespace DonQuixoteOverlay.KeyViewerContents
     internal static class KeyViewerGeometry
     {
         internal static List<KeyViewerSlot> Hands(KeyviewerStyle style, bool footer) => HandsWithGap(style, footer, KeyViewerMetrics.Gap);
-        private static float Gap(float gap) => float.IsNaN(gap) || float.IsInfinity(gap) ? KeyViewerMetrics.Gap : System.Math.Max(0, System.Math.Min(30, gap));
-        internal static List<KeyViewerSlot> HandsWithGap(KeyviewerStyle style, bool footer, float gap)
+        internal static float ClampGap(float gap) => float.IsNaN(gap) || float.IsInfinity(gap) ? KeyViewerMetrics.Gap : System.Math.Max(0, System.Math.Min(30, gap));
+        internal static List<KeyViewerSlot> HandsWithGap(KeyviewerStyle style, bool footer, float gap) =>
+            HandsOnLattice(style, footer, KeyViewerMetrics.HandSide, KeyViewerMetrics.FootSide, ClampGap(gap));
+
+        // Every edge is a whole number of key sides and gaps from the origin, plus the
+        // source's fixed offsets. KeyViewerPixelGrid passes a side and gap that are whole
+        // screen pixels, so keys that share an edge in these units share it on screen.
+        internal static List<KeyViewerSlot> HandsOnLattice(KeyviewerStyle style, bool footer, float side, float slim, float gap)
         {
-            gap = Gap(gap);
-            float step = 50 + gap, span = 400 + 7 * gap, delta = gap - KeyViewerMetrics.Gap;
+            float step = side + gap, span = 8 * side + 7 * gap;
+            float lower = side / 2, upper = side + gap + side / 2;
             var result = new List<KeyViewerSlot>();
             if (style == KeyviewerStyle.Key4 || style == KeyviewerStyle.Key8)
             {
                 int count = style == KeyviewerStyle.Key4 ? 4 : 8;
-                float width = count * 50 + (count - 1) * gap;
+                float width = count * side + (count - 1) * gap;
                 for (int i = 0; i < count; i++)
-                    result.Add(new KeyViewerSlot(i, step * i, 79 + delta, 50, 0));
+                    result.Add(new KeyViewerSlot(i, step * i, upper, side, 0, height: side));
                 float half = (width - gap) / 2;
-                result.Add(new KeyViewerSlot(-1, 0, 25, half, -1));
-                result.Add(new KeyViewerSlot(-2, half + gap, 25, half, -1));
+                result.Add(new KeyViewerSlot(-1, 0, lower, half, -1, height: side));
+                result.Add(new KeyViewerSlot(-2, half + gap, lower, half, -1, height: side));
                 return result;
             }
-            float top = style == KeyviewerStyle.Key16 ? (footer ? 115 + 2 * delta : 85 + delta) : 79 + delta;
+
+            // Key16 keeps the source's 2-unit gap above the slim footer, or 6 units
+            // below the rows without it.
+            float bottom = footer ? slim + 2 + gap + side / 2 : 6 + side / 2;
+            float top = style == KeyviewerStyle.Key16 ? bottom + side + gap : upper;
             for (int i = 0; i < 8; i++)
-                result.Add(new KeyViewerSlot(i, step * i, top, 50, 0));
+                result.Add(new KeyViewerSlot(i, step * i, top, side, 0, height: side));
             if (style == KeyviewerStyle.Key16)
             {
                 int[] order =
@@ -40,9 +50,8 @@ namespace DonQuixoteOverlay.KeyViewerContents
                     14,
                     15
                 };
-                float bottom = footer ? 61 + delta : 31;
                 for (int i = 0; i < 8; i++)
-                    result.Add(new KeyViewerSlot(order[i], step * i, bottom, 50, 1, i));
+                    result.Add(new KeyViewerSlot(order[i], step * i, bottom, side, 1, i, height: side));
             }
 
             if (style == KeyviewerStyle.Key12)
@@ -55,12 +64,12 @@ namespace DonQuixoteOverlay.KeyViewerContents
                     11
                 };
                 for (int i = 0; i < 4; i++)
-                    result.Add(new KeyViewerSlot(order[i], (2 + i) * step, 25, 50, 1, i + 2));
+                    result.Add(new KeyViewerSlot(order[i], (2 + i) * step, lower, side, 1, i + 2, height: side));
             }
             else if (style == KeyviewerStyle.Key10)
             {
-                result.Add(new KeyViewerSlot(8, 3 * step, 25, 50, 1, 3));
-                result.Add(new KeyViewerSlot(9, 4 * step, 25, 50, 1, 4));
+                result.Add(new KeyViewerSlot(8, 3 * step, lower, side, 1, 3, height: side));
+                result.Add(new KeyViewerSlot(9, 4 * step, lower, side, 1, 4, height: side));
             }
 
             if (style == KeyviewerStyle.Key16)
@@ -68,24 +77,27 @@ namespace DonQuixoteOverlay.KeyViewerContents
                 if (footer)
                 {
                     float half = (span - gap) / 2;
-                    result.Add(new KeyViewerSlot(-1, 0, 15, half, -1, -1, true));
-                    result.Add(new KeyViewerSlot(-2, half + gap, 15, half, -1, -1, true));
+                    result.Add(new KeyViewerSlot(-1, 0, slim / 2, half, -1, -1, true, slim));
+                    result.Add(new KeyViewerSlot(-2, half + gap, slim / 2, half, -1, -1, true, slim));
                 }
             }
             else
             {
-                float width = style == KeyviewerStyle.Key10 ? 150 + 2 * gap : 100 + gap;
-                result.Add(new KeyViewerSlot(-1, 0, 25, width, -1));
-                result.Add(new KeyViewerSlot(-2, span - width, 25, width, -1));
+                float width = style == KeyviewerStyle.Key10 ? 3 * side + 2 * gap : 2 * side + gap;
+                result.Add(new KeyViewerSlot(-1, 0, lower, width, -1, height: side));
+                result.Add(new KeyViewerSlot(-2, span - width, lower, width, -1, height: side));
             }
 
             return result;
         }
 
         internal static List<KeyViewerSlot> Feet(int count) => FeetWithGap(count, KeyViewerMetrics.Gap);
-        internal static List<KeyViewerSlot> FeetWithGap(int count, float gap)
+        internal static List<KeyViewerSlot> FeetWithGap(int count, float gap) =>
+            FeetOnLattice(count, KeyViewerMetrics.HandSide, KeyViewerMetrics.FootSide, ClampGap(gap), KeyViewerMetrics.Gap);
+
+        // touching is the gap at which the two foot rows meet; wider gaps separate them.
+        internal static List<KeyViewerSlot> FeetOnLattice(int count, float side, float foot, float gap, float touching)
         {
-            gap = Gap(gap);
             var result = new List<KeyViewerSlot>();
             int width = count > 10 ? count / 2 : count, rows = count > 10 ? 2 : 1;
             for (int row = 0; row < rows; row++)
@@ -95,7 +107,7 @@ namespace DonQuixoteOverlay.KeyViewerContents
                     for (int i = parity; i < width; i += 2)
                         // The old foot rows touch vertically. Preserve that at the default,
                         // increase their separation with the gap, and never overlap them.
-                        result.Add(new KeyViewerSlot(20 + row * width + i, 400 + 8 * gap + (30 + gap) * column++, 15 + (30 + System.Math.Max(0, gap - 4)) * row, 30, -1, -1, true));
+                        result.Add(new KeyViewerSlot(20 + row * width + i, 8 * side + 8 * gap + (foot + gap) * column++, foot / 2 + (foot + System.Math.Max(0, gap - touching)) * row, foot, -1, -1, true, foot));
             }
 
             return result;

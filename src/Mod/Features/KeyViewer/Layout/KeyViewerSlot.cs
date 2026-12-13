@@ -9,7 +9,7 @@ namespace DonQuixoteOverlay.KeyViewerContents
         internal readonly int Index, RainRow, RainSource;
         internal readonly float X, Y, Width, Height;
         internal readonly bool Slim;
-        internal KeyViewerSlot(int index, float x, float y, float width, int row, int source = -1, bool slim = false)
+        internal KeyViewerSlot(int index, float x, float y, float width, int row, int source = -1, bool slim = false, float height = 0)
         {
             Index = index;
             X = x;
@@ -18,7 +18,7 @@ namespace DonQuixoteOverlay.KeyViewerContents
             RainRow = row;
             RainSource = source;
             Slim = slim;
-            Height = slim ? 30 : 50;
+            Height = height > 0 ? height : slim ? 30 : 50;
         }
     }
 }
