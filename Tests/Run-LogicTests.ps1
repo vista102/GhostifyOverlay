@@ -67,8 +67,8 @@ foreach($name in @('EditorModules','MusicLibraryController','RecordingController
 Equal $null $assembly.GetType('DonQuixoteOverlay.EffectGate') 'duplicate effect removal module is absent'
 Equal $null $assembly.GetType('DonQuixoteOverlay.InputSettings') 'key limiter and chatter settings are absent'
 Equal $null (ModType 'Main').GetMethod('ToggleRecordingMode',$flags) 'recording shortcut absent'
-Equal 'qkddn.DonQuixoteOverlay' (ModType 'Main').GetField('HarmonyId',$flags).GetRawConstantValue() 'independent Harmony ID'
-Equal 'DonQuixoteOverlay' ((Get-Content -LiteralPath (Join-Path $project 'Info.json') -Raw|ConvertFrom-Json).Id) 'independent UMM ID'
+Equal 'VISTA102.GhostifyOverlay' (ModType 'Main').GetField('HarmonyId',$flags).GetRawConstantValue() 'independent Harmony ID'
+Equal 'GhostifyOverlay' ((Get-Content -LiteralPath (Join-Path $project 'Info.json') -Raw|ConvertFrom-Json).Id) 'independent UMM ID'
 # Storage tests use only a new fixture directory in this project.
 $fixture=Join-Path $project ('Tests\fixture-'+[Guid]::NewGuid().ToString('N'))
 Call (ModType 'SettingsStore') 'Initialize' @($fixture)|Out-Null

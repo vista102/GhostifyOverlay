@@ -10,7 +10,7 @@ if (@(Get-Process -Name 'A Dance of Fire and Ice' -ErrorAction SilentlyContinue)
 $installedInfo = Get-Content -LiteralPath (Join-Path $target 'Info.json') -Raw | ConvertFrom-Json
 $newInfo = Get-Content -LiteralPath (Join-Path $source 'Info.json') -Raw | ConvertFrom-Json
 $expectedInfo = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Info.json') -Raw | ConvertFrom-Json
-if ($installedInfo.Id -ne 'DonQuixoteOverlay' -or $newInfo.Id -ne 'DonQuixoteOverlay' -or $newInfo.Version -ne $expectedInfo.Version) {throw 'Unexpected mod identity/version'}
+if ($installedInfo.Id -notin @('GhostifyOverlay','DonQuixoteOverlay') -or $newInfo.Id -ne 'GhostifyOverlay' -or $newInfo.Version -ne $expectedInfo.Version) {throw 'Unexpected mod identity/version'}
 $files = @(Get-ChildItem -LiteralPath $source -Recurse -File)
 if ($files.Count -ne 12) {throw 'Unexpected Release contents'}
 $userData = Join-Path $target 'UserData'
@@ -57,7 +57,9 @@ foreach ($entry in $dataHashes) {
     if ((Get-FileHash -LiteralPath $entry.Path -Algorithm SHA256).Hash -ne $entry.Hash) {throw 'Existing user data changed'}
 }
 $params = [xml]::new(); $params.PreserveWhitespace=$true; $params.Load($paramsPath)
-$overlay = $params.SelectSingleNode('/Param/ModParams/Mod[@Id="DonQuixoteOverlay"]')
+$overlay = $params.SelectSingleNode('/Param/ModParams/Mod[@Id="GhostifyOverlay"]')
+$legacy = $params.SelectSingleNode('/Param/ModParams/Mod[@Id="DonQuixoteOverlay"]')
+if ($legacy) { if ($overlay) { $legacy.ParentNode.RemoveChild($legacy) | Out-Null } else { $legacy.SetAttribute('Id','GhostifyOverlay'); $overlay = $legacy } }
 if (!$overlay) {throw 'Installed mod UMM entry is missing'}
 $overlay.SetAttribute('Enabled','true')
 $original = $params.SelectSingleNode('/Param/ModParams/Mod[@Id="DonQuixote"]')

@@ -16,7 +16,9 @@ namespace GhostifySetup
 {
     public sealed class InstallerEngine : IInstallationService, IPackageAssets
     {
-        public const string ModId = "DonQuixoteOverlay";
+        public const string ModId = "GhostifyOverlay";
+        // Releases up to 0.5.6 registered this Id with Unity Mod Manager and used it as the folder name.
+        public const string LegacyModId = "DonQuixoteOverlay";
         public const string ModFolder = "Ghostify Overlay";
         public const string GameName = "A Dance of Fire and Ice";
         private readonly byte[] _payload;
@@ -112,7 +114,7 @@ namespace GhostifySetup
             Version ummVersion = AssemblyName.GetAssemblyName(ummDll).Version;
             if (ummVersion < _minimumModManager)
                 throw new InvalidDataException("Unity Mod Manager " + _minimumModManager + " 이상이 필요합니다.");
-            string mods = Child(root, "Mods"), target = Child(mods, ModFolder), legacy = Child(mods, ModId), config = Child(umm, "Params.xml");
+            string mods = Child(root, "Mods"), target = Child(mods, ModFolder), legacy = Child(mods, LegacyModId), config = Child(umm, "Params.xml");
             NoRedirect(mods);
             SafeTree(target);
             SafeTree(legacy);
@@ -142,7 +144,8 @@ namespace GhostifySetup
                 if (!File.Exists(info))
                     throw new InvalidDataException("기존 모드 폴더를 확인해 주세요. 다른 파일을 덮어쓰지 않습니다.");
                 var previous = JsonFile(info);
-                if (!previous.ContainsKey("Id") || (string)previous["Id"] != ModId)
+                string previousId = previous.ContainsKey("Id") ? previous["Id"] as string : null;
+                if (previousId != ModId && previousId != LegacyModId)
                     throw new InvalidDataException("설치 경로에 다른 모드가 있습니다.");
                 result.ExistingVersion = previous.ContainsKey("Version") ? previous["Version"].ToString() : "알 수 없음";
             }
@@ -268,7 +271,20 @@ namespace GhostifySetup
                         byte[] current = File.Exists(state.ParamsPath) ? File.ReadAllBytes(state.ParamsPath) : null;
                         if ((oldParams == null) != (current == null) || (oldParams != null && Hash(oldParams) != Hash(current)))
                             throw new IOException("설치 중 모드 매니저 설정이 바뀌었습니다. 다시 설치해 주세요.");
-                        XmlElement mod = document.SelectSingleNode("/Param/ModParams/Mod[@Id='DonQuixoteOverlay']") as XmlElement;
+                        XmlElement mod = document.SelectSingleNode("/Param/ModParams/Mod[@Id='" + ModId + "']") as XmlElement;
+                        var legacyMod = document.SelectSingleNode("/Param/ModParams/Mod[@Id='" + LegacyModId + "']") as XmlElement;
+                        if (legacyMod != null)
+                        {
+                            // UMM keys enablement and the hotkey by Info Id: carry the old entry over to the new Id.
+                            if (mod == null)
+                            {
+                                mod = legacyMod;
+                                mod.SetAttribute("Id", ModId);
+                            }
+                            else
+                                legacyMod.ParentNode.RemoveChild(legacyMod);
+                        }
+
                         if (mod == null)
                         {
                             mod = document.CreateElement("Mod");

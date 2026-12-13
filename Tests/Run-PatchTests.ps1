@@ -5,7 +5,7 @@ foreach($dir in @($managed,(Join-Path $managed 'UnityModManager'))) {
     Get-ChildItem -LiteralPath $dir -Filter *.dll | ForEach-Object {try {[Reflection.Assembly]::LoadFrom($_.FullName)|Out-Null} catch {}}
 }
 $assembly=[Reflection.Assembly]::LoadFrom((Join-Path (Split-Path $PSScriptRoot) 'bin\Release\GhostifyOverlay\GhostifyOverlay.dll'))
-$owner='qkddn.DonQuixoteOverlay.offline-test'
+$owner='VISTA102.GhostifyOverlay.offline-test'
 $harmony=New-Object HarmonyLib.Harmony($owner)
 try {
     $patchTypes=@($assembly.GetTypes()|Where-Object {$_.GetCustomAttributes([HarmonyLib.HarmonyPatch],$false).Count -gt 0})

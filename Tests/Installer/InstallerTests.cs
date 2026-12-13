@@ -70,7 +70,7 @@ namespace GhostifySetup {
             Check(compatibleEngine.Inspect(fresh).VerifiedGameBuild, "installer recognizes a matching game SDK fingerprint");
             Check(!Directory.Exists(Path.Combine(Target(fresh), "UserData")), "fresh install does not ship user data");
             var config = new XmlDocument(); config.Load(Config(fresh));
-            Check(config.SelectSingleNode("/Param/ModParams/Mod[@Id='DonQuixoteOverlay']/@Enabled").Value == "true", "new UMM entry is enabled");
+            Check(config.SelectSingleNode("/Param/ModParams/Mod[@Id='GhostifyOverlay']/@Enabled").Value == "true", "new UMM entry is enabled");
             Check(config.SelectSingleNode("/Param/ModParams/Mod[@Id='DonQuixote']/@Enabled").Value == "false", "original DonQuixote is disabled without deleting it");
             Check(config.SelectSingleNode("/Param/ModParams/Mod[@Id='Other']").OuterXml == "<Mod Id=\"Other\" Enabled=\"true\"><Hotkey>keep me</Hotkey></Mod>" && config.SelectSingleNode("/Param/LastSelectedMod").InnerText == "Other", "other mods and general UMM settings are preserved");
             Check(File.ReadAllBytes(Path.Combine(install.Backup, "Params.xml")).SequenceEqual(oldConfig), "original UMM config is backed up byte for byte");
@@ -124,12 +124,13 @@ namespace GhostifySetup {
                 Check(Fails(() => runningEngine.Install(running)) && !Directory.Exists(Target(running)), "a running game blocks installation before writes"); process.WaitForExit();
             }
             foreach(int failAt in new[]{0,35,75,95}) {
-                string legacyGame=Game("legacy-"+failAt), legacy=Path.Combine(legacyGame,"Mods",InstallerEngine.ModId);
+                string legacyGame=Game("legacy-"+failAt), legacy=Path.Combine(legacyGame,"Mods",InstallerEngine.LegacyModId);
                 Directory.CreateDirectory(Path.Combine(legacy,"UserData","nested"));
                 File.WriteAllText(Path.Combine(legacy,"Info.json"),"{\"Id\":\"DonQuixoteOverlay\",\"Version\":\"0.4.4\"}");
                 File.WriteAllText(Path.Combine(legacy,"old.dll"),"old mod bytes");
                 File.WriteAllText(Path.Combine(legacy,"UserData","settings.json"),"saved settings");
                 File.WriteAllText(Path.Combine(legacy,"UserData","nested","counts.json.bak"),"saved nested backup");
+                File.WriteAllText(Config(legacyGame),"<?xml version=\"1.0\"?><Param><ModParams><Mod Id=\"DonQuixote\" Enabled=\"true\" /><Mod Id=\"DonQuixoteOverlay\" Enabled=\"false\"><Hotkey><keyCode>F7</keyCode><modifiers>1</modifiers></Hotkey></Mod></ModParams></Param>");
                 var before=Snapshot(legacyGame);
                 var inspection=engine.Inspect(legacyGame);
                 Check(inspection.IsUpdate && inspection.Target==Target(legacyGame) && inspection.PreviousTarget==legacy,"legacy folder is recognized read-only: "+failAt);
@@ -137,6 +138,8 @@ namespace GhostifySetup {
                 if(failAt==0) {
                     var result=engine.Install(legacyGame);
                     Check(result.Success && !Directory.Exists(legacy) && Directory.Exists(Target(legacyGame)),"legacy update leaves only the Ghostify Overlay folder");
+                    var migratedConfig=new XmlDocument();migratedConfig.Load(Config(legacyGame));
+                    Check(migratedConfig.SelectSingleNode("/Param/ModParams/Mod[@Id='"+InstallerEngine.LegacyModId+"']")==null && migratedConfig.SelectSingleNode("/Param/ModParams/Mod[@Id='"+InstallerEngine.ModId+"']/Hotkey/keyCode").InnerText=="F7" && migratedConfig.SelectSingleNode("/Param/ModParams/Mod[@Id='"+InstallerEngine.ModId+"']/@Enabled").Value=="true","old UMM Id entry moves to the new Id with its hotkey and is enabled");
                     Check(File.ReadAllText(Path.Combine(Target(legacyGame),"UserData","settings.json"))=="saved settings" && File.ReadAllText(Path.Combine(Target(legacyGame),"UserData","nested","counts.json.bak"))=="saved nested backup","folder migration preserves user files and nested backups byte-for-byte");
                     Check(File.ReadAllText(Path.Combine(result.Backup,"previous-mod","old.dll"))=="old mod bytes","migration backs up the entire previous mod");
                     Check(engine.Inspect(legacyGame).PreviousTarget==Target(legacyGame),"subsequent updates use the new folder");
@@ -148,7 +151,7 @@ namespace GhostifySetup {
                     Check(!Directory.Exists(Target(legacyGame)) && Same(before,legacyGame),"migration rollback restores original folder, bytes and UMM: "+failAt);
                 }
             }
-            string foreignLegacy=Game("foreign-legacy"), foreignPath=Path.Combine(foreignLegacy,"Mods",InstallerEngine.ModId);
+            string foreignLegacy=Game("foreign-legacy"), foreignPath=Path.Combine(foreignLegacy,"Mods",InstallerEngine.LegacyModId);
             Directory.CreateDirectory(foreignPath);File.WriteAllText(Path.Combine(foreignPath,"Info.json"),"{\"Id\":\"Other\"}");
             var foreignBefore=Snapshot(foreignLegacy);
             Check(Fails(()=>engine.Install(foreignLegacy)) && Same(foreignBefore,foreignLegacy),"an unrelated mod in the legacy folder cannot be moved or overwritten");

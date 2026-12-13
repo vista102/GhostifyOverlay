@@ -1,7 +1,7 @@
 {
-  "Id": "DonQuixoteOverlay",
+  "Id": "GhostifyOverlay",
   "DisplayName": "Ghostify Overlay",
-  "Author": "qkddn",
+  "Author": "VISTA102",
   "Version": "0.5.6",
   "ManagerVersion": "0.32.5",
   "AssemblyName": "GhostifyOverlay.dll",

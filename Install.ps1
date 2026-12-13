@@ -14,7 +14,7 @@ if (@(Get-Process -Name 'A Dance of Fire and Ice' -ErrorAction SilentlyContinue)
 if (Test-Path -LiteralPath $targetDir) { throw 'Target already exists; inspect it before updating to preserve user data' }
 $info = Get-Content -LiteralPath (Join-Path $sourceDir 'Info.json') -Raw | ConvertFrom-Json
 $expectedInfo = Get-Content -LiteralPath (Join-Path $projectDir 'Info.json') -Raw | ConvertFrom-Json
-if ($info.Id -ne 'DonQuixoteOverlay' -or $info.Version -ne $expectedInfo.Version) { throw 'Unexpected mod identity or version' }
+if ($info.Id -ne 'GhostifyOverlay' -or $info.Version -ne $expectedInfo.Version) { throw 'Unexpected mod identity or version' }
 $ummDir = Join-Path $gameRoot 'A Dance of Fire and Ice_Data\Managed\UnityModManager'
 $ummVersion = [Reflection.AssemblyName]::GetAssemblyName((Join-Path $ummDir 'UnityModManager.dll')).Version
 if ($ummVersion -lt [version]$info.ManagerVersion) { throw 'Unity Mod Manager is older than the build requirement' }
@@ -47,10 +47,12 @@ Move-Item -LiteralPath $stageDir -Destination $targetDir
 try {
     $old = $params.SelectSingleNode('/Param/ModParams/Mod[@Id="DonQuixote"]')
     if ($old) { $old.SetAttribute('Enabled','false') }
-    $overlay = $params.SelectSingleNode('/Param/ModParams/Mod[@Id="DonQuixoteOverlay"]')
+    $overlay = $params.SelectSingleNode('/Param/ModParams/Mod[@Id="GhostifyOverlay"]')
+    $legacy = $params.SelectSingleNode('/Param/ModParams/Mod[@Id="DonQuixoteOverlay"]')
+    if ($legacy) { if ($overlay) { $legacy.ParentNode.RemoveChild($legacy) | Out-Null } else { $legacy.SetAttribute('Id','GhostifyOverlay'); $overlay = $legacy } }
     if (!$overlay) {
         $overlay = $params.CreateElement('Mod')
-        $overlay.SetAttribute('Id','DonQuixoteOverlay')
+        $overlay.SetAttribute('Id','GhostifyOverlay')
         $hotkey = $params.CreateElement('Hotkey')
         $code = $params.CreateElement('keyCode'); $code.InnerText='None'
         $modifiers = $params.CreateElement('modifiers'); $modifiers.InnerText='0'
@@ -69,7 +71,7 @@ foreach ($entry in $hashes) {
     if ((Get-FileHash -LiteralPath (Join-Path $targetDir $entry.Path) -Algorithm SHA256).Hash -ne $entry.Sha256) { throw ('Installed file mismatch: '+$entry.Path) }
 }
 $verified = [xml](Get-Content -LiteralPath $paramsPath -Raw)
-if ($verified.SelectSingleNode('/Param/ModParams/Mod[@Id="DonQuixoteOverlay"]/@Enabled').Value -ne 'true') { throw 'Overlay was not enabled' }
+if ($verified.SelectSingleNode('/Param/ModParams/Mod[@Id="GhostifyOverlay"]/@Enabled').Value -ne 'true') { throw 'Overlay was not enabled' }
 $oldEnabled = $verified.SelectSingleNode('/Param/ModParams/Mod[@Id="DonQuixote"]/@Enabled')
 if ($oldEnabled -and $oldEnabled.Value -ne 'false') { throw 'Original mod is still enabled' }
 $receipt = [pscustomobject]@{

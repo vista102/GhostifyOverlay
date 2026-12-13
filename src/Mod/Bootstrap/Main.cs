@@ -8,7 +8,7 @@ namespace DonQuixoteOverlay
     // Stable UMM entry point and legacy feature accessors; services own the work.
     public static class Main
     {
-        internal const string HarmonyId = "qkddn.DonQuixoteOverlay";
+        internal const string HarmonyId = "VISTA102.GhostifyOverlay";
         internal static UnityModManager.ModEntry Entry;
         internal static DonQuixoteSettings Settings;
         internal static bool Enabled;
