@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Reflection;
+using GhostifyOverlay.Integration.TUFReplay;
 using TMPro;
 using UnityEngine.TextCore.LowLevel;
 using UnityEngine;
@@ -41,7 +42,6 @@ namespace DonQuixoteOverlay
         private readonly int[] _lastJudgmentCounts = new int[9];
         private readonly string[] _judgmentColors = new string[9];
         private readonly Vector3[] _meterCorners = new Vector3[4];
-        private RectTransform _meterSource, _meterCanvas;
         private bool _overlayActive;
         private bool _textsVisible = true;
         private bool _judgmentColorsReady;
@@ -238,32 +238,34 @@ namespace DonQuixoteOverlay
             try
             {
                 RectTransform meter = controller == null || controller.errorMeter == null ? null : controller.errorMeter.wrapperRectTransform;
-                if (meter != _meterSource)
+                Canvas parentCanvas = meter == null ? null : meter.GetComponentInParent<Canvas>(true);
+                Canvas meterCanvas = parentCanvas == null ? null : parentCanvas.rootCanvas;
+                if (meterCanvas == null)
+                    return OverlayPlacement.FallbackMeterAnchor;
+
+                meter.GetWorldCorners(_meterCorners);
+                Rect overlay = _contentRoot.rect;
+                if (ReplayApiBridge.IsRendering && meterCanvas.transform is RectTransform captureRoot)
                 {
-                    // A render swaps in its own recorded meter on a camera-captured canvas.
-                    _meterSource = meter;
-                    Canvas canvas = meter == null ? null : meter.GetComponentInParent<Canvas>(true);
-                    _meterCanvas = canvas == null ? null : canvas.rootCanvas.transform as RectTransform;
+                    // Both captured canvases cover the video, whose size can differ from the window.
+                    Vector3 topCenter = captureRoot.InverseTransformPoint((_meterCorners[1] + _meterCorners[2]) * .5f);
+                    return OverlayPlacement.MeterAnchor(topCenter, captureRoot.rect, overlay);
                 }
 
-                if (meter != null && _meterCanvas != null && _contentRoot != null)
-                {
-                    Rect source = _meterCanvas.rect;
-                    if (source.width > 0f && source.height > 0f)
-                    {
-                        // Canvas-local units are valid in overlay and camera modes alike;
-                        // screen pixels and Screen.width are not during a capture.
-                        meter.GetWorldCorners(_meterCorners);
-                        Vector3 topCenter = _meterCanvas.InverseTransformPoint((_meterCorners[1] + _meterCorners[2]) * .5f);
-                        return OverlayPlacement.MeterAnchor(topCenter, source, _contentRoot.rect);
-                    }
-                }
+                // In play the meter canvas can occupy only part of the output. Map its
+                // displayed point into the overlay instead of stretching that canvas to fit.
+                Camera meterCamera = meterCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : meterCanvas.worldCamera;
+                Vector2 screenPoint = (RectTransformUtility.WorldToScreenPoint(meterCamera, _meterCorners[1]) +
+                    RectTransformUtility.WorldToScreenPoint(meterCamera, _meterCorners[2])) * .5f;
+                Camera overlayCamera = _canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : _canvas.worldCamera;
+                if (RectTransformUtility.ScreenPointToLocalPointInRectangle(_contentRoot, screenPoint, overlayCamera, out Vector2 overlayPoint))
+                    return OverlayPlacement.MeterAnchor(overlayPoint, overlay, overlay);
             }
             catch
             {
             }
 
-            return new Vector2(0, 126);
+            return OverlayPlacement.FallbackMeterAnchor;
         }
 
         private static float SafeSectionScale(float value)

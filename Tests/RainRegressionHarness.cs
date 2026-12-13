@@ -152,7 +152,7 @@ namespace DonQuixoteOverlay.KeyViewerContents {
             return all;
         }
         public static string[] Run() {
-            Results.Clear();Solid();Layering();Capacity();Reuse();Clipping();Depth();return Results.ToArray();
+            Results.Clear();Solid();Layering();Capacity();Reuse();Clipping();ClockDiscontinuity();Depth();return Results.ToArray();
         }
         private static void Depth() {
             // A bar first created during a replay render must not carry the render
@@ -252,6 +252,32 @@ namespace DonQuixoteOverlay.KeyViewerContents {
             Check(rain.Transform.sizeDelta.y==50 && rain.Transform.anchoredPosition.y==200,"released ghost clips at the saved rain height");
             KeyViewer.CurrentTicks=10000000;manager.Tick();
             Check(manager.RainList.Count==0 && key.LastGhostRain==null,"fully clipped ghost is returned to its pool");
+        }
+
+        private static void ClockDiscontinuity() {
+            var manager=Manager();var pool=new RainPool(new UnityEngine.GameObject("lane origin").transform);
+            var key=Lane(pool,1);var raw=Start(manager,key,false,6000000);
+            var rain=manager.RainList.Single();
+            KeyViewer.CurrentTicks=3000000;manager.Tick();
+            Check(rain.Transform.anchoredPosition.y==0 && rain.Transform.sizeDelta.y==0,
+                "an input newer than the current frame stays at the lane origin");
+            KeyViewer.CurrentTicks=15000000;manager.Tick();
+            Check(rain.Transform.anchoredPosition.y==200 && rain.Transform.sizeDelta.y==200,
+                "held rain fills up to the lane limit");
+            KeyViewer.CurrentTicks=9000000;manager.Tick();
+            Check(rain.Transform.anchoredPosition.y==100 && rain.Transform.sizeDelta.y==100,
+                "a backward clock step shrinks a previously clipped held bar");
+            KeyViewer.CurrentTicks=15000000;manager.Tick();
+            Check(rain.Transform.anchoredPosition.y==200 && rain.Transform.sizeDelta.y==200,
+                "held rain reaches the limit again after a backward step");
+            raw.Finish(15000000);
+            KeyViewer.CurrentTicks=9000000;manager.Tick();
+            Check(rain.Transform.anchoredPosition.y==100 && rain.Transform.sizeDelta.y==100,
+                "a release newer than the current frame cannot extend below the origin");
+            KeyViewer.CurrentTicks=18000000;manager.Tick();
+            Check(rain.Transform.anchoredPosition.y==200 && rain.Transform.sizeDelta.y==100,
+                "released rain clips correctly as the clock moves past the key-up");
+            manager.Clear();
         }
     }
 }

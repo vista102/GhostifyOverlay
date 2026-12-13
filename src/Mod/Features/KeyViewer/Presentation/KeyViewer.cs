@@ -351,11 +351,11 @@ namespace DonQuixoteOverlay.KeyViewerContents
             UpdateKeyText(key, i);
             if (raining == 0)
             {
-                var line = DarkNeonUi.Rect("RainLine", root.transform, Vector2.zero, Vector2.zero);
+                var line = DarkNeonUi.Rect("RainLine", root.transform, Vector2.up, Vector2.up);
                 var rainRect = line.GetComponent<RectTransform>();
                 rainRect.pivot = Vector2.zero;
-                rainRect.sizeDelta = new Vector2(sizeX, 275);
-                rainRect.anchoredPosition = new Vector2(0, -223);
+                rainRect.sizeDelta = new Vector2(sizeX, 0f);
+                rainRect.anchoredPosition = new Vector2(0f, 2f);
                 line.transform.SetAsFirstSibling();
                 key.RainPool = new RainPool(rainRect);
             }

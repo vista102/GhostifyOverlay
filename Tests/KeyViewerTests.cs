@@ -145,7 +145,7 @@ public static class KeyViewerTests {
         Check(Get(key,"LastRain")==null,"recycled rain detaches stale key reference before reuse");
         Call(T("RawRain"),"AddPool",rain);Check(Get(rain,"Key")==null,"pooled raw rain does not retain destroyed key roots");
         object reused=Call(T("RawRain"),"GetOrNewRawRain",key,9000000L,true);
-        Check(!(bool)Get(reused,"FinishSize") && !(bool)Get(reused,"SizeOver") && (bool)Get(reused,"IsGhost"),"reused rain resets finish and clipping flags");
+        Check(!(bool)Get(reused,"FinishSize") && (float)Get(reused,"FinalSizeY")==0 && (bool)Get(reused,"IsGhost"),"reused rain resets its previous duration");
         Call(reused,"Finish",8000000L);Check((float)Get(reused,"FinalSizeY")==0,"out-of-order release cannot generate negative rain size");
         for(int i=0;i<2000;i++){object item=Call(T("RawRain"),"GetOrNewRawRain",key,(long)i,false);Call(T("RawRain"),"AddPool",item);}
         Check((int)Get(T("RawRain"),"_pooled")<=512,"raw rain pool remains bounded after repeated reuse");
@@ -183,5 +183,9 @@ public static class KeyViewerTests {
         // differ from the overlay's, but the same spot in the video gives the same anchor.
         Check(At(V(0,-480),R(-960,-540,1920,1080),overlay,0,66) && At(V(0,-960),R(-1920,-1080,3840,2160),overlay,0,66),
             "meter anchor follows the meter's place in the video, not the window or canvas units");
+        Check(At(V(0,900),overlay,overlay,0,126) && At(V(float.NaN,-480),overlay,overlay,0,126),
+            "off-canvas or invalid meter coordinates use the bottom fallback");
+        Check(At(V(0,0),R(0,0,0,0),overlay,0,126) && At(V(0,-480),overlay,R(0,0,0,0),0,126),
+            "meter projection waits for both canvas layouts to have a size");
     }
 }

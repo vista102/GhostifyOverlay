@@ -130,55 +130,26 @@ namespace DonQuixoteOverlay.KeyViewerContents
                     rain.RawRain = rawRain;
                     rain.Image.color = RainColor(rawRain.IsGhost, rawRain.Key.Color);
                     rain.Pool.Place(rain, rawRain.Key.Color);
-                    if (rawRain.FinishSize)
-                        rain.Transform.sizeDelta = new Vector2(rawRain.XSize, rawRain.FinalSizeY);
-                    rawRain.SizeOver = false;
                     RainList[i] = rain;
                 }
 
-                float y = (time - rawRain.StartTime) / RawRain.RainTickUnit * speed;
-                if (rawRain.FinishSize)
+                // Clip both ends against the lane on every frame. An input can be
+                // ahead of the current clock, and replay time can move backwards.
+                float distance = System.Math.Max(0L, time - rawRain.StartTime) / RawRain.RainTickUnit * speed;
+                float top = System.Math.Min(distance, height);
+                float bottom = rawRain.FinishSize ? System.Math.Max(0f, distance - rawRain.FinalSizeY) : 0f;
+                if (bottom > top)
                 {
-                    if (y > height)
-                    {
-                        float sizeY = rawRain.FinalSizeY - y + height;
-                        if (sizeY < 0)
-                        {
-                            RecycleAt(i--);
-                            continue;
-                        }
+                    RecycleAt(i--);
+                    continue;
+                }
 
-                        rain.Transform.sizeDelta = new Vector2(rawRain.XSize, sizeY);
-                        if (rawRain.SizeOver)
-                            continue;
-                        rain.Transform.anchoredPosition = new Vector2(0, height);
-                        rawRain.SizeOver = true;
-                    }
-                    else
-                    {
-                        rain.Transform.anchoredPosition = new Vector2(0, y);
-                        if (rawRain.FinishSizeSetup)
-                            continue;
-                        rain.Transform.sizeDelta = new Vector2(rawRain.XSize, rawRain.FinalSizeY);
-                        rawRain.FinishSizeSetup = true;
-                    }
-                }
-                else
-                {
-                    if (y > height)
-                    {
-                        if (rawRain.SizeOver)
-                            continue;
-                        rain.Transform.sizeDelta = new Vector2(rawRain.XSize, height);
-                        rain.Transform.anchoredPosition = new Vector2(0, height);
-                        rawRain.SizeOver = true;
-                    }
-                    else
-                    {
-                        rain.Transform.sizeDelta = new Vector2(rawRain.XSize, y);
-                        rain.Transform.anchoredPosition = new Vector2(0, y);
-                    }
-                }
+                RectTransform rect = rain.Transform;
+                float size = top - bottom;
+                if (rect.anchoredPosition.y != top)
+                    rect.anchoredPosition = new Vector2(0f, top);
+                if (rect.sizeDelta.x != rawRain.XSize || rect.sizeDelta.y != size)
+                    rect.sizeDelta = new Vector2(rawRain.XSize, size);
             }
         }
     }
