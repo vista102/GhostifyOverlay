@@ -8,9 +8,9 @@
 
 ## 다운로드
 
-**[Windows 설치 파일 받기 · v0.5.6 EXE](https://github.com/vista102/GhostifyOverlay/releases/download/v0.5.6/GhostifyOverlay-Setup-0.5.6.exe)**
+**[Windows 설치 파일 받기 · v0.5.7 EXE](https://github.com/vista102/GhostifyOverlay/releases/download/v0.5.7/GhostifyOverlay-Setup-0.5.7.exe)**
 
-[모드 ZIP](https://github.com/vista102/GhostifyOverlay/releases/download/v0.5.6/GhostifyOverlay-0.5.6.zip) · [파일 검증용 SHA256](https://github.com/vista102/GhostifyOverlay/releases/download/v0.5.6/SHA256SUMS.txt) · [전체 릴리스](https://github.com/vista102/GhostifyOverlay/releases)
+[모드 ZIP](https://github.com/vista102/GhostifyOverlay/releases/download/v0.5.7/GhostifyOverlay-0.5.7.zip) · [파일 검증용 SHA256](https://github.com/vista102/GhostifyOverlay/releases/download/v0.5.7/SHA256SUMS.txt) · [전체 릴리스](https://github.com/vista102/GhostifyOverlay/releases)
 
 처음 설치하거나 업데이트할 때는 **EXE**를 사용하면 됩니다.
 
@@ -23,7 +23,7 @@
 | 모드 매니저 | Unity Mod Manager 0.32.5 이상 |
 | 실행 환경 | .NET Framework 4.8 |
 
-1. 위 **Windows 설치 파일 받기**에서 `GhostifyOverlay-Setup-0.5.6.exe`를 다운로드합니다.
+1. 위 **Windows 설치 파일 받기**에서 `GhostifyOverlay-Setup-0.5.7.exe`를 다운로드합니다.
 2. **게임을 종료한 뒤** EXE를 실행합니다.
 3. 게임 폴더를 확인하고 **설치하기 / 업데이트**를 누릅니다.
 4. 게임을 실행하고 Unity Mod Manager에서 **Ghostify Overlay**를 활성화합니다.
@@ -113,7 +113,7 @@ Pitch는 백분율로 표시하며, FPS는 초당 10회 갱신합니다. 판정 
 
 ## TUFReplay 호환
 
-게임 안에서 리플레이 오버레이를 보려면 **ReplayApi 2를 지원하는 TUFReplay**를 활성화한 뒤 저장된 리플레이를 재생합니다. ReplayApi 1만 지원하는 이전 TUFReplay에는 연결하지 않습니다. 영상에 오버레이를 넣으려면 **OrbitRender 2.8.0 이상**도 활성화하고 TUFReplay에서 영상 만들기를 실행합니다. [TUFReplay 다운로드](https://github.com/KGH1113/TUFReplay/releases) · [OrbitRender 다운로드](https://github.com/imnyang/OrbitRender/releases)
+게임 안에서 리플레이 오버레이를 보려면 **TUFReplay 1.4.0 이상**(ReplayApi 2)을 활성화한 뒤 저장된 리플레이를 재생합니다. ReplayApi 1만 지원하는 1.3.x 이하에는 연결하지 않습니다. 영상에 오버레이를 넣으려면 **OrbitRender 2.8.0 이상**도 활성화하고 TUFReplay에서 영상 만들기를 실행합니다. [TUFReplay 다운로드](https://github.com/KGH1113/TUFReplay/releases) · [OrbitRender 다운로드](https://github.com/imnyang/OrbitRender/releases)
 
 녹화 당시의 시도 횟수, 시작 지점, 최고 진행도, 키별 누적 횟수를 리플레이와 함께 저장합니다. 재생하면 기록된 키 입력과 레인·KPS가 리플레이 시간에 맞춰 표시됩니다. 오버레이 상태가 저장되기 전에 녹화한 리플레이는 현재 카운터를 기준으로 표시합니다.
 
