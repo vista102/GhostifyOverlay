@@ -2,7 +2,7 @@
 
 Windows .NET Framework 4.8, Visual Studio 2022 Build Tools, 로컬 얼불춤 SDK가 필요합니다. 지원 SDK의 식별 정보는 루트 `GameCompatibility.json`에 있습니다.
 
-UMM 참조 기준은 **0.32.5**입니다. 빌드 스크립트는 다른 UMM 버전을 참조하면 중단합니다. 게임에 다른 버전이 설치돼 있다면 UMM 0.32.5의 `UnityModManager.dll`과 `0Harmony.dll`이 있는 폴더를 `Build.ps1 -ModManagerDir <폴더>` 또는 `Installer/Build-Setup.ps1 -ModManagerDir <폴더>`로 지정합니다. 게임의 관리자 파일을 교체할 필요는 없습니다.
+UMM 최소 지원 버전은 **0.32.5**입니다. 빌드는 게임에 설치된 0.32.5 이상의 UMM(예: 0.33.5)을 참조할 수 있습니다. UMM과 Harmony는 강력한 이름이 없어서, 다른 버전에 맞춰 빌드한 모드도 0.32.5에서 로드됩니다. 대신 0.32.5에 없는 멤버를 쓰면 실행 중에 실패하므로, `Build.ps1`은 빌드 후 `Tools/Test-ModManagerApi.ps1`로 모드가 참조하는 UMM·Harmony 멤버를 모두 확인합니다. `Tests/Data/UmmApi-0.32.5.txt`(UMM 0.32.5·Harmony 2.3.6에 맞춰 빌드한 0.5.3에서 추출)에 없는 멤버가 있으면 빌드를 중단합니다. 새 멤버가 필요하면 실제 UMM 0.32.5에서 확인한 뒤 이 목록에 추가하거나 최소 버전을 올립니다. 0.32.5보다 낮은 UMM은 `Build.ps1 -ModManagerDir <폴더>` 또는 `Installer/Build-Setup.ps1 -ModManagerDir <폴더>`로 다른 폴더를 지정하지 않는 한 거부합니다.
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File Build.ps1
@@ -18,7 +18,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File Tests\Run-AllTests.ps1 -
 - `Run-ReplayApiTests.ps1`: 실제 선택적 TUFReplay 어댑터를 API 대역과 연결해 미설치·구형(v1) API 거부·v2 등록·모드 지연 로드, delegate 시그니처와 v2 등록 규칙, 게임 내/영상 리플레이 수명주기, `OnReplayState`의 시작 값·null·교체 전달과 세션 밖 값 무시, 캔버스 선택, 시계·typed 키/native 코드 전달과 실패·조기 취소 정리를 검사합니다. TUFReplay DLL이나 실행 중인 게임이 필요하지 않습니다.
 - `Run-KeyViewerReplayTests.ps1`: production 입력·리플레이 코드를 inert 런타임에서 실행해 일반/고스트/native 키 전달, 같은 프레임의 눌림·해제, seek의 단독 해제, 64비트 기록 복사와 재생, 시작 값 도착 전 현재 값 표시와 값 교체(중복 가산 없음·짧은 배열 정리·null), 저장 격리, 실제 입력 차단과 종료 후 복구를 검사합니다. 실제 Unity 캡처 화면은 별도 확인 항목입니다.
 - `Run-FeatureIntegrationTests.ps1`: 실제 입력 패치·곡 정보 가시성 어댑터·행간·설정 콜백을 통제된 런타임과 Harmony에 연결해 채터링·고스트 레인·외부 모드 공존을 검사합니다.
-- `Run-ModManagerCompatibilityTests.ps1`: 실제 UMM 0.32.5에서 배포 DLL의 관리자·Harmony 참조, 진입점, 모든 UMM 멤버 참조를 해석합니다.
+- `Run-ModManagerCompatibilityTests.ps1`: 설치된 UMM(0.32.5 이상)에서 배포 DLL의 관리자·Harmony 참조, 진입점, 모든 UMM 멤버 참조를 해석하고, 참조한 UMM·Harmony 멤버가 모두 0.32.5 목록에 있는지 검사합니다.
 - `Run-FactoryDefaultsTests.ps1`: 승인된 설정 자료와 새 설치·초기화 값을 대조하고, 기존 설정·키 지정·레이아웃·어템·키 입력 횟수가 보존되는지 검사합니다. 자료에는 개인 누적 기록이 포함되지 않습니다.
 - `Run-ArchitectureTests.ps1`: 실제 서비스와 파일 저장 구현을 사용해 복구·원자 저장·동시 저장·시작 실패·종료 실패·지연 저장·재시도 계약을 검사합니다. Application 서비스를 Unity·Harmony·WinForms 없이 컴파일합니다.
 - `Run-StandaloneAlphaTests.ps1`, `Run-PatchTests.ps1`: 실제 게임 SDK의 입력 서명, 독립형 설정창과 Harmony 대상을 검사합니다.

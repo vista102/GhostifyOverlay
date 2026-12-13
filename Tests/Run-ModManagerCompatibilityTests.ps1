@@ -10,25 +10,27 @@ $info=Get-Content -LiteralPath (Join-Path $project 'Info.json') -Raw -Encoding U
 $compatibility=Get-Content -LiteralPath (Join-Path $project 'GameCompatibility.json') -Raw -Encoding UTF8|ConvertFrom-Json
 $ummName=[Reflection.AssemblyName]::GetAssemblyName((Join-Path $ummDir 'UnityModManager.dll'))
 Check ($info.ManagerVersion -eq '0.32.5' -and $compatibility.MinimumModManager -eq $info.ManagerVersion) 'mod and installer declare UMM 0.32.5'
-Check ($ummName.Version -eq [version]'0.32.5.0') 'API checks use the real UMM 0.32.5 assembly'
+Check ($ummName.Version -ge [version]'0.32.5.0') ('installed UMM '+$ummName.Version+' meets the 0.32.5 minimum')
 foreach($directory in @($managed,$ummDir)){
     foreach($file in Get-ChildItem -LiteralPath $directory -Filter *.dll){try{[Reflection.Assembly]::LoadFrom($file.FullName)|Out-Null}catch{}}
 }
 $mod=[Reflection.Assembly]::LoadFrom($modPath)
 $reference=@($mod.GetReferencedAssemblies()|Where-Object Name -eq 'UnityModManager')
-Check ($reference.Count -eq 1 -and $reference[0].Version -eq $ummName.Version) 'shipping mod references UMM 0.32.5 rather than a newer version'
+Check ($reference.Count -eq 1 -and $reference[0].Version -eq $ummName.Version) 'shipping mod references the installed UMM it was built against'
+$api=& (Join-Path $project 'Tools\Test-ModManagerApi.ps1') -ModPath $modPath -ModManagerDir $ummDir -Baseline (Join-Path $PSScriptRoot 'Data\UmmApi-0.32.5.txt')
+Check ($api.Used.Count -gt 0 -and $api.Missing.Count -eq 0) ('shipping mod uses only UMM / Harmony members that exist in 0.32.5'+$(if($api.Missing.Count){': '+($api.Missing -join '; ')}))
 $harmony=@($mod.GetReferencedAssemblies()|Where-Object Name -eq '0Harmony')
 $harmonyName=[Reflection.AssemblyName]::GetAssemblyName((Join-Path $ummDir '0Harmony.dll'))
 Check ($harmony.Count -eq 1 -and $harmony[0].Version -eq $harmonyName.Version) 'Harmony reference matches the UMM installation'
 $entry=$mod.GetType('DonQuixoteOverlay.Main',$true).GetMethod('Load')
-Check ($entry.ReturnType -eq [bool] -and $entry.GetParameters().Count -eq 1 -and $entry.GetParameters()[0].ParameterType.Assembly.GetName().Version -eq $ummName.Version) 'stable UMM entry point resolves against 0.32.5'
+Check ($entry.ReturnType -eq [bool] -and $entry.GetParameters().Count -eq 1 -and $entry.GetParameters()[0].ParameterType.Assembly.GetName().Version -eq $ummName.Version) 'stable UMM entry point resolves against the installed UMM'
 $metadata=[dnlib.DotNet.ModuleDefMD]::Load($modPath)
 try{
     $references=@($metadata.GetMemberRefs()|Where-Object {$_.DeclaringType.DefinitionAssembly.Name -eq 'UnityModManager'})
     Check ($references.Count -gt 0) 'UMM member reference inventory is nonempty'
     foreach($member in $references){
         $resolved=$mod.ManifestModule.ResolveMember([int]$member.MDToken.Raw)
-        Check ($resolved.DeclaringType.Assembly.GetName().Version -eq $ummName.Version) ('real UMM 0.32.5 member resolves: '+$member.FullName)
+        Check ($resolved.DeclaringType.Assembly.GetName().Version -eq $ummName.Version) ('installed UMM member resolves: '+$member.FullName)
     }
 }finally{$metadata.Dispose()}
 $tweaksPath=Join-Path $GameDir 'Mods/AdofaiTweaks/AdofaiTweaks.dll'
