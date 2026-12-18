@@ -48,8 +48,6 @@ try {
     $old = $params.SelectSingleNode('/Param/ModParams/Mod[@Id="DonQuixote"]')
     if ($old) { $old.SetAttribute('Enabled','false') }
     $overlay = $params.SelectSingleNode('/Param/ModParams/Mod[@Id="GhostifyOverlay"]')
-    $legacy = $params.SelectSingleNode('/Param/ModParams/Mod[@Id="DonQuixoteOverlay"]')
-    if ($legacy) { if ($overlay) { $legacy.ParentNode.RemoveChild($legacy) | Out-Null } else { $legacy.SetAttribute('Id','GhostifyOverlay'); $overlay = $legacy } }
     if (!$overlay) {
         $overlay = $params.CreateElement('Mod')
         $overlay.SetAttribute('Id','GhostifyOverlay')

@@ -54,7 +54,7 @@ docs/                      개발·계획·조사·검증 기록
 
 ## 호환성 경계
 
-기존 `DonQuixoteOverlay` 네임스페이스와 UMM 진입점, 공개 설정 필드, JSON 스키마와 파일명은 유지합니다. UMM ID는 0.5.6 이후 `GhostifyOverlay`이며, 인스톨러가 이전 ID `DonQuixoteOverlay`의 UMM 설정을 새 ID로 옮깁니다. 정적 `Main`, `SettingsStore`, `LayoutStore`, `KeyViewerStore`, `JsonFileStore`는 기존 게임 패치·UI·저장 호출의 호환 진입점입니다. 실제 저장과 실행 정책은 서비스로 위임합니다.
+기존 `DonQuixoteOverlay` 네임스페이스와 UMM 진입점, 공개 설정 필드, JSON 스키마와 파일명은 유지합니다. UMM ID는 0.5.7부터 `GhostifyOverlay`입니다. 인스톨러는 이전 ID `DonQuixoteOverlay`의 UMM 설정을 새 ID로 옮기지 않고 새 항목을 만듭니다. 정적 `Main`, `SettingsStore`, `LayoutStore`, `KeyViewerStore`, `JsonFileStore`는 기존 게임 패치·UI·저장 호출의 호환 진입점입니다. 실제 저장과 실행 정책은 서비스로 위임합니다.
 
 설정 DTO는 기존 Unity 색상과 JSON converter 특성을 유지합니다. `Domain` 폴더가 런타임과 완전히 독립된 별도 어셈블리라는 뜻은 아닙니다. Application 계약·정책은 런타임 UI와 분리되어 있습니다.
 

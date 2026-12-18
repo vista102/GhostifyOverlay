@@ -17,7 +17,7 @@ namespace GhostifySetup
     public sealed class InstallerEngine : IInstallationService, IPackageAssets
     {
         public const string ModId = "GhostifyOverlay";
-        // Releases up to 0.5.6 registered this Id with Unity Mod Manager and used it as the folder name.
+        // Releases up to 0.5.6 wrote this Id to Info.json, and releases before 0.4.5 also used it as the folder name.
         public const string LegacyModId = "DonQuixoteOverlay";
         public const string ModFolder = "Ghostify Overlay";
         public const string GameName = "A Dance of Fire and Ice";
@@ -272,19 +272,6 @@ namespace GhostifySetup
                         if ((oldParams == null) != (current == null) || (oldParams != null && Hash(oldParams) != Hash(current)))
                             throw new IOException("설치 중 모드 매니저 설정이 바뀌었습니다. 다시 설치해 주세요.");
                         XmlElement mod = document.SelectSingleNode("/Param/ModParams/Mod[@Id='" + ModId + "']") as XmlElement;
-                        var legacyMod = document.SelectSingleNode("/Param/ModParams/Mod[@Id='" + LegacyModId + "']") as XmlElement;
-                        if (legacyMod != null)
-                        {
-                            // UMM keys enablement and the hotkey by Info Id: carry the old entry over to the new Id.
-                            if (mod == null)
-                            {
-                                mod = legacyMod;
-                                mod.SetAttribute("Id", ModId);
-                            }
-                            else
-                                legacyMod.ParentNode.RemoveChild(legacyMod);
-                        }
-
                         if (mod == null)
                         {
                             mod = document.CreateElement("Mod");

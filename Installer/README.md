@@ -8,7 +8,7 @@ Windows 10/11용 단일 EXE입니다. .NET Framework 4.8과 **Unity Mod Manager 
 
 기존 Ghostify 설정·키 색상·배치·누적 기록은 그대로 유지합니다. 변경 전 모드 전체와 Unity Mod Manager 설정은 `%LocalAppData%\GhostifyOverlay\Backups`에 보관합니다. 성공 화면의 **백업 폴더 열기**로 확인할 수 있습니다. 실패하면 이번 설치가 바꾼 파일과 모드 매니저 설정을 복원합니다. 원본 DonQuixote는 삭제하지 않고 중복 실행을 막기 위해 UMM에서 비활성화합니다. 다른 모드 설정은 유지합니다.
 
-설치 폴더는 `Mods/Ghostify Overlay`입니다. 이전 `DonQuixoteOverlay` 폴더는 전체 백업 후 이름을 변경하며 설정·기록·중첩 백업을 유지합니다. 실패하면 원래 폴더와 UMM 설정을 복원합니다. 두 폴더가 동시에 있으면 어느 쪽도 덮어쓰지 않고 안내합니다. UMM ID는 `GhostifyOverlay`입니다. 이전 ID `DonQuixoteOverlay`로 저장된 UMM 활성화·단축키 설정은 설치 시 새 ID로 옮깁니다. 게임 파일이나 Unity Mod Manager DLL은 EXE에 포함하지 않습니다. 배포 모드 14개 파일만 묶고 파일마다 SHA256을 확인합니다. 무결성 해시는 다운로드한 `SHA256SUMS.txt`와 비교할 수 있습니다. EXE에는 코드 서명 인증서가 적용되어 있지 않습니다.
+설치 폴더는 `Mods/Ghostify Overlay`입니다. 이전 `DonQuixoteOverlay` 폴더는 전체 백업 후 이름을 변경하며 설정·기록·중첩 백업을 유지합니다. 실패하면 원래 폴더와 UMM 설정을 복원합니다. 두 폴더가 동시에 있으면 어느 쪽도 덮어쓰지 않고 안내합니다. UMM ID는 `GhostifyOverlay`입니다. 이전 ID `DonQuixoteOverlay`로 저장된 UMM 설정은 그대로 두고, `GhostifyOverlay` 항목을 새로 만들어 활성화합니다. UMM 단축키는 새 항목에서 다시 지정해야 합니다. 게임 파일이나 Unity Mod Manager DLL은 EXE에 포함하지 않습니다. 배포 모드 14개 파일만 묶고 파일마다 SHA256을 확인합니다. 무결성 해시는 다운로드한 `SHA256SUMS.txt`와 비교할 수 있습니다. EXE에는 코드 서명 인증서가 적용되어 있지 않습니다.
 
 ## 이미지와 아이콘
 

@@ -58,8 +58,6 @@ foreach ($entry in $dataHashes) {
 }
 $params = [xml]::new(); $params.PreserveWhitespace=$true; $params.Load($paramsPath)
 $overlay = $params.SelectSingleNode('/Param/ModParams/Mod[@Id="GhostifyOverlay"]')
-$legacy = $params.SelectSingleNode('/Param/ModParams/Mod[@Id="DonQuixoteOverlay"]')
-if ($legacy) { if ($overlay) { $legacy.ParentNode.RemoveChild($legacy) | Out-Null } else { $legacy.SetAttribute('Id','GhostifyOverlay'); $overlay = $legacy } }
 if (!$overlay) {throw 'Installed mod UMM entry is missing'}
 $overlay.SetAttribute('Enabled','true')
 $original = $params.SelectSingleNode('/Param/ModParams/Mod[@Id="DonQuixote"]')
