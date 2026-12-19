@@ -2,7 +2,7 @@
   "Id": "GhostifyOverlay",
   "DisplayName": "Ghostify Overlay",
   "Author": "VISTA102",
-  "Version": "0.5.7",
+  "Version": "0.5.8",
   "ManagerVersion": "0.32.5",
   "AssemblyName": "GhostifyOverlay.dll",
   "EntryMethod": "DonQuixoteOverlay.Main.Load"
