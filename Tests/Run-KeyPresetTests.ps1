@@ -9,7 +9,7 @@ $output=Join-Path $work 'KeyPresetTests.dll'
 $compiler='C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\MSBuild\Current\Bin\Roslyn\csc.exe'
 & $compiler /nologo /target:library /langversion:latest /r:System.Core.dll $refs "/out:$output" $sources
 if($LASTEXITCODE -ne 0){throw 'Preset tests failed to compile'}
-foreach($name in @('Newtonsoft.Json.dll','UnityEngine.CoreModule.dll','UnityEngine.dll')){[Reflection.Assembly]::LoadFrom((Join-Path $managed $name))|Out-Null}
+. (Join-Path $PSScriptRoot 'TestAssemblies.ps1'); Import-Newtonsoft $managed|Out-Null; foreach($name in @('UnityEngine.CoreModule.dll','UnityEngine.dll')){[Reflection.Assembly]::LoadFrom((Join-Path $managed $name))|Out-Null}
 $assembly=[Reflection.Assembly]::LoadFrom($output)
 $results=$assembly.GetType('KeyPresetTests',$true).GetMethod('Run').Invoke($null,[object[]]@([string]$work))
 $results

@@ -10,7 +10,7 @@ $output=Join-Path $work 'SettingsUxTests.dll'
 $compiler='C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\MSBuild\Current\Bin\Roslyn\csc.exe'
 & $compiler /nologo /target:library /langversion:latest /r:System.Core.dll ('/r:'+(Join-Path $managed 'netstandard.dll')) "/r:$json" "/out:$output" $sources
 if($LASTEXITCODE -ne 0){throw 'Settings UX harness failed to compile'}
-[Reflection.Assembly]::LoadFrom($json)|Out-Null
+. (Join-Path $PSScriptRoot 'TestAssemblies.ps1'); Import-Newtonsoft $managed|Out-Null
 $assembly=[Reflection.Assembly]::LoadFrom($output)
 $results=$assembly.GetType('DonQuixoteOverlay.SettingsWindow',$true).GetMethod('Run').Invoke($null,[object[]]@([string]$work))
 $results

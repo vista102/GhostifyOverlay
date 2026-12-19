@@ -1,15 +1,16 @@
 ﻿param([string]$GameDir='C:\Program Files (x86)\Steam\steamapps\common\A Dance of Fire and Ice')
 $ErrorActionPreference='Stop'
 $managed=Join-Path $GameDir 'A Dance of Fire and Ice_Data\Managed'
-foreach($dir in @($managed,(Join-Path $managed 'UnityModManager'))) {
-    Get-ChildItem -LiteralPath $dir -Filter *.dll | ForEach-Object {try {[Reflection.Assembly]::LoadFrom($_.FullName)|Out-Null} catch {}}
-}
+. (Join-Path $PSScriptRoot 'TestAssemblies.ps1'); Import-GameAssemblies $managed -ModManager
 $assembly=[Reflection.Assembly]::LoadFrom((Join-Path (Split-Path $PSScriptRoot) 'bin\Release\GhostifyOverlay\GhostifyOverlay.dll'))
 $owner='VISTA102.GhostifyOverlay.offline-test'
 $harmony=New-Object HarmonyLib.Harmony($owner)
 try {
     $patchTypes=@($assembly.GetTypes()|Where-Object {$_.GetCustomAttributes([HarmonyLib.HarmonyPatch],$false).Count -gt 0})
-    if($patchTypes.Count -ne 21) {throw "Unexpected patch class count: $($patchTypes.Count)"}
+    # Every [HarmonyPatch] class must be in the PatchRegistry catalog and nothing else.
+    $catalog=@($assembly.GetType('DonQuixoteOverlay.PatchRegistry',$true).GetMethod('Catalog',[Reflection.BindingFlags]'NonPublic,Static').Invoke($null,$null)|ForEach-Object {$_.GetType().GetField('Types',[Reflection.BindingFlags]'NonPublic,Instance').GetValue($_)})
+    if($patchTypes.Count -ne $catalog.Count -or @($patchTypes|Where-Object {$catalog -notcontains $_}).Count) {throw "Patch classes ($($patchTypes.Count)) differ from the PatchRegistry catalog ($($catalog.Count))"}
+    "PASS all $($patchTypes.Count) patch classes are in the PatchRegistry catalog"
     $targetNames=New-Object 'System.Collections.Generic.HashSet[string]'
     $created=0; $unavailable=0
     foreach($type in $patchTypes) {
@@ -28,7 +29,8 @@ try {
 
         }
     }
-    if($targetNames.Count -ne 20) {throw "Unexpected unique target count: $($targetNames.Count)"}
+    # 22 classes patch 21 methods; UnityModManager.ModEntry.Load (TUFReplay) is the 21st since 0.5.6.
+    if($targetNames.Count -ne 21) {throw "Unexpected unique target count: $($targetNames.Count)"}
     "Target metadata passed: $($patchTypes.Count) classes / $($targetNames.Count) targets; patch creation passed: $created; unavailable outside Unity: $unavailable"
     # Exercise the manual hook lease prefixes without invoking any native hook/game method.
     $flags=[Reflection.BindingFlags]'Public,NonPublic,Static,Instance'

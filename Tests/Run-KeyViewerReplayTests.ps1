@@ -10,7 +10,7 @@ $harness=Join-Path $work 'KeyViewerReplayTests.dll'
 $json=Join-Path $managed 'Newtonsoft.Json.dll'
 & $compiler /nologo /target:library /langversion:latest /r:System.Core.dll "/r:$json" ('/r:'+(Join-Path $managed 'netstandard.dll')) "/out:$harness" $sources
 if($LASTEXITCODE -ne 0){throw 'Key viewer replay harness compilation failed'}
-[Reflection.Assembly]::LoadFrom($json)|Out-Null
+. (Join-Path $PSScriptRoot 'TestAssemblies.ps1'); Import-Newtonsoft $managed|Out-Null
 $assembly=[Reflection.Assembly]::LoadFrom($harness)
 try{$results=$assembly.GetType('KeyViewerReplayHarness',$true).GetMethod('Run').Invoke($null,@())}catch{throw $_.Exception.ToString()}
 $results

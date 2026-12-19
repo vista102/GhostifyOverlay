@@ -1,9 +1,7 @@
 ﻿param([string]$GameDir='C:\Program Files (x86)\Steam\steamapps\common\A Dance of Fire and Ice')
 $ErrorActionPreference='Stop'
 $managed=Join-Path $GameDir 'A Dance of Fire and Ice_Data\Managed'
-foreach($dir in @($managed,(Join-Path $managed 'UnityModManager'))) {
-    Get-ChildItem -LiteralPath $dir -Filter *.dll | ForEach-Object { try { [Reflection.Assembly]::LoadFrom($_.FullName)|Out-Null } catch {} }
-}
+. (Join-Path $PSScriptRoot 'TestAssemblies.ps1'); Import-GameAssemblies $managed -ModManager
 $project=Split-Path $PSScriptRoot
 $assembly=[Reflection.Assembly]::LoadFrom((Join-Path $project 'bin\Release\GhostifyOverlay\GhostifyOverlay.dll'))
 Add-Type -Path @((Join-Path $PSScriptRoot 'ILReader.cs'),(Join-Path $PSScriptRoot 'OverlayPresentationTests.cs')) -ReferencedAssemblies 'System.Core'

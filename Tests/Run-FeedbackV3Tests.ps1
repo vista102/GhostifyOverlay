@@ -4,7 +4,7 @@ $ErrorActionPreference='Stop'
 $taskProject=Split-Path $PSScriptRoot
 $taskManaged=Join-Path $GameDir 'A Dance of Fire and Ice_Data\Managed'
 if(!$CompatibilityOnly){$taskNative=[Runtime.InteropServices.NativeLibrary]::Load((Join-Path $GameDir 'A Dance of Fire and Ice_Data\Plugins\x86_64\skyhook.dll'))}
-foreach($taskDir in @($taskManaged,(Join-Path $taskManaged 'UnityModManager'))){foreach($taskFile in Get-ChildItem -LiteralPath $taskDir -Filter *.dll){try{[Reflection.Assembly]::LoadFrom($taskFile.FullName)|Out-Null}catch{}}}
+. (Join-Path $PSScriptRoot 'TestAssemblies.ps1'); Import-GameAssemblies $taskManaged -ModManager
 $taskMod=[Reflection.Assembly]::LoadFrom((Join-Path $taskProject 'bin\Release\GhostifyOverlay\GhostifyOverlay.dll'))
 $taskCsc='C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\MSBuild\Current\Bin\Roslyn\csc.exe'
 $taskOutput=Join-Path $PSScriptRoot ('FeedbackV3Harness-'+[Guid]::NewGuid().ToString('N')+'.dll')

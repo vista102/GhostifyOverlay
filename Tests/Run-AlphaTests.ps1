@@ -2,7 +2,7 @@
 $ErrorActionPreference='Stop'
 $project=Split-Path $PSScriptRoot
 $managed=Join-Path $GameDir 'A Dance of Fire and Ice_Data\Managed'
-foreach($dir in @($managed,(Join-Path $managed 'UnityModManager'))){foreach($dll in Get-ChildItem -LiteralPath $dir -Filter '*.dll'){try{[Reflection.Assembly]::LoadFrom($dll.FullName)|Out-Null}catch{}}}
+. (Join-Path $PSScriptRoot 'TestAssemblies.ps1'); Import-GameAssemblies $managed -ModManager
 $mod=[Reflection.Assembly]::LoadFrom((Join-Path $project 'bin\Release\GhostifyOverlay\GhostifyOverlay.dll'))
 $flags=[Reflection.BindingFlags]'Public,NonPublic,Static,Instance'
 $script:passed=0
@@ -14,7 +14,11 @@ function Call($type,[string]$name,[object[]]$values){
 function Check($ok,[string]$name){if(!$ok){throw ('FAIL '+$name)};$script:passed++;'PASS '+$name}
 $native=T 'NativeJudgments'
 foreach($case in @(@($true,$false,$false,$false,$true),@($false,$false,$false,$false,$false),@($true,$true,$false,$false,$false),@($true,$false,$true,$false,$false),@($true,$false,$false,$true,$false))){
-    Check ((Call (T 'AttemptTracker') 'CountsAttempts' @([bool]$case[0],[bool]$case[1],[bool]$case[2],[bool]$case[3])) -eq $case[4]) ('attempt eligibility: '+([string]::Join(',', $case)))
+    # The eligible case ends in UnityEngine.Time.captureFramerate, a native call the CLR refuses
+    # outside Unity. AttemptTrackerHarness covers it with a Time stub; here it stays unverified.
+    try{$counts=Call (T 'AttemptTracker') 'CountsAttempts' @([bool]$case[0],[bool]$case[1],[bool]$case[2],[bool]$case[3])}
+    catch{if("$_" -notmatch 'ECall methods must be packaged into a system module' -or !$case[4]){throw};'UNVERIFIED outside Unity: attempt eligibility: '+([string]::Join(',', $case));continue}
+    Check ($counts -eq $case[4]) ('attempt eligibility: '+([string]::Join(',', $case)))
 }
 Check ([Enum]::GetValues([HitMargin]).Count -eq 16 -and [int][HitMargin]::XPerfect -eq 4 -and [int][HitMargin]::PerfectPlus -eq 5) 'installed alpha has the expected native judgment model'
 foreach($removed in @('XPerfectModule','DetailedJudge','JudgmentSettings','InputSettings','InputController','KeyLimiterPatch','XPerfectCalculatePatch')){

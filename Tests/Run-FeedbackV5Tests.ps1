@@ -2,7 +2,7 @@
 $ErrorActionPreference='Stop'
 $taskProject=Split-Path $PSScriptRoot
 $taskManaged=Join-Path $GameDir 'A Dance of Fire and Ice_Data\Managed'
-foreach($taskDir in @($taskManaged,(Join-Path $taskManaged 'UnityModManager'))){foreach($taskFile in Get-ChildItem -LiteralPath $taskDir -Filter *.dll){try{[Reflection.Assembly]::LoadFrom($taskFile.FullName)|Out-Null}catch{}}}
+. (Join-Path $PSScriptRoot 'TestAssemblies.ps1'); Import-GameAssemblies $taskManaged -ModManager
 $taskMod=[Reflection.Assembly]::LoadFrom((Join-Path $taskProject 'bin\Release\GhostifyOverlay\GhostifyOverlay.dll'))
 $taskFlags=[Reflection.BindingFlags]'Public,NonPublic,Static,Instance'
 $taskPassed=0
@@ -17,8 +17,12 @@ function Call($target,[string]$name,[object[]]$values){
 function Hex($color){Call (T 'KeyViewerContents.KeyViewerColorConverter') 'Format' @($color)}
 $taskNative=T 'NativeJudgments'
 $taskBoundary=[scrMisc].GetMethod('GetAdjustedTimeBoundaries',$taskFlags)
+$taskTimingCases=0;$taskNoPlusMinus=0
 foreach($taskDifficulty in [Enum]::GetValues([Difficulty])){foreach($taskBpm in @(90,180,600)){foreach($taskPitch in @([float]0.5,[float]1.5)){foreach($taskScale in @([double]0.5,[double]1,[double]2)){
     $taskLimits=$taskBoundary.Invoke($null,@($taskDifficulty,[double]$taskBpm,$taskPitch,$taskScale))
+    # When the game's X-Perfect window reaches past its Perfect +/- window, no Perfect +/- exists to test.
+    if([double]$taskLimits.XPerfect -ge [double]$taskLimits.Pure){$taskNoPlusMinus++;continue}
+    $taskTimingCases++
     $taskOffset=([double]$taskLimits.XPerfect+[double]$taskLimits.Pure)*.5
     $taskEarly=[scrMisc]::GetHitMarginInSec($taskDifficulty,-$taskOffset,[float]$taskBpm,$taskPitch,$taskScale)
     $taskLate=[scrMisc]::GetHitMarginInSec($taskDifficulty,$taskOffset,[float]$taskBpm,$taskPitch,$taskScale)
@@ -26,6 +30,7 @@ foreach($taskDifficulty in [Enum]::GetValues([Difficulty])){foreach($taskBpm in 
     $taskDisplay=Call $taskNative 'FormatDetailedCounts' @($taskCounts,' | ')
     Check ($taskEarly -eq [HitMargin]::PerfectMinus -and $taskLate -eq [HitMargin]::PerfectPlus -and $taskDisplay -eq '<color=#60FF4E>11</color> | <color=#FFFFFF>5</color> | <color=#60FF4E>47</color>') ('native negative / positive timing feeds Early / X+Auto / Late: '+$taskDifficulty+'/'+$taskBpm+'/'+$taskPitch+'/'+$taskScale)
 }}}}
+Check ($taskTimingCases -gt 0) ('native timing cases checked: '+$taskTimingCases+' (without a Perfect +/- window: '+$taskNoPlusMinus+')')
 $taskCounts=New-Object int[] 16
 $taskCounts[[int][HitMargin]::FailOverload]=6;$taskCounts[[int][HitMargin]::FailMiss]=19;$taskCounts[[int][HitMargin]::Multipress]=83;$taskCounts[[int][HitMargin]::OverPress]=91
 Check ((Call $taskNative 'JudgmentCount' @($taskCounts,0)) -eq 6 -and (Call $taskNative 'JudgmentCount' @($taskCounts,8)) -eq 19) 'distinct Overload / Miss totals render on left / right, excluding multipress'

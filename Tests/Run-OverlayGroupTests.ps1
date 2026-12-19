@@ -2,7 +2,7 @@
 $ErrorActionPreference='Stop'
 $project=Split-Path $PSScriptRoot
 $managed=Join-Path $GameDir 'A Dance of Fire and Ice_Data\Managed'
-foreach($dir in @($managed,(Join-Path $managed 'UnityModManager'))){foreach($file in Get-ChildItem -LiteralPath $dir -Filter *.dll){try{[Reflection.Assembly]::LoadFrom($file.FullName)|Out-Null}catch{}}}
+. (Join-Path $PSScriptRoot 'TestAssemblies.ps1'); Import-GameAssemblies $managed -ModManager
 $mod=[Reflection.Assembly]::LoadFrom((Join-Path $project 'bin\Release\GhostifyOverlay\GhostifyOverlay.dll'))
 $flags=[Reflection.BindingFlags]'Public,NonPublic,Static,Instance'
 $passed=0
@@ -15,7 +15,7 @@ $catalog=@((T 'OverlayGroups').GetField('All',$flags).GetValue($null))
 Check ($catalog.Count -eq 5) 'exactly five overlay groups'
 $names=@();$parts=@()
 foreach($group in $catalog){$fields=@(F $group 'Fields');$labels=@(F $group 'Labels');Check ($fields.Length -eq $labels.Length) ('labels match members '+(F $group 'Title'));foreach($field in @((F $group 'EnabledField'))+$fields){Check ($null -ne (T 'OverlaySettings').GetField($field)) ('group references an existing setting '+$field)};$names+=$fields;$parts+=F $group 'Parts'}
-Check (($names|Sort-Object -Unique).Count -eq 16 -and $names.Count -eq 16) 'each overlay component belongs to exactly one group'
+Check (($names|Sort-Object -Unique).Count -eq 17 -and $names.Count -eq 17) 'each of the 17 overlay components (best progress since 0.5.2) belongs to exactly one group'
 Check (($parts|ForEach-Object ToString|Sort-Object -Unique).Count -eq 9) 'all nine independent layout parts have controls'
 $map=@(@('Progress','Accuracy','XAccuracy','MusicTime','MapTime'),@('Bpm','Pitch','Kps','Fps'),@('ProgressBar','SongInfo','Combo'),@('Judgments','Detailed','Timing'),@('Attempts'))
 foreach($field in $names){Call (T 'OverlayGroups') 'Set' @($settings.Overlay,$field,$true)|Out-Null}
@@ -57,7 +57,7 @@ $keys=Call (T 'KeyViewerContents.KeyViewerStore') 'Deserialize' @('{"SchemaVersi
 Check ($null -eq $keys.GetType().GetField('ShowTotalKpsKey16') -and $keys.KeyGap -eq 12) 'old footer OFF value is ignored without resetting key spacing'
 foreach($name in @('EffectsSettings','EffectGate','EffectLifetime','EffectRestoration','DisableBloomPatch','DisableInitialFiltersPatch','LimitMoveTrackPatch')){Check ($null -eq $mod.GetType('DonQuixoteOverlay.'+$name)) ('removed runtime type '+$name)}
 Check ($null -ne $mod.GetType('DonQuixoteOverlay.LayoutEditorController')) 'screen layout editing is restored'
-Check (@(Call (T 'PatchRegistry') 'Catalog' @()).Count -eq 6) 'standalone overlay, input and chatter patch groups are registered'
+Check (@(Call (T 'PatchRegistry') 'Catalog' @()).Count -eq 7) 'standalone overlay, input, chatter and TUFReplay patch groups are registered'
 $typedCatalog=(T 'PatchRegistry').GetMethod('Catalog',$flags).Invoke($null,@())
 Call (T 'PatchRegistry') 'ValidateCatalog' @($mod,$typedCatalog)|Out-Null
 Check ($true) 'every remaining Harmony class is classified'

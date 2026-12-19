@@ -1,0 +1,4 @@
+# Third-party fonts, licenses and provenance records ship byte-for-byte, and tests compare
+# their hashes with the upstream files. Never convert their line endings on checkout.
+Assets/** -text
+Licenses/** -text

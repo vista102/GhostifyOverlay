@@ -24,9 +24,21 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File Tests\Run-AllTests.ps1 -
 - `Run-StandaloneAlphaTests.ps1`, `Run-PatchTests.ps1`: 실제 게임 SDK의 입력 서명, 독립형 설정창과 Harmony 대상을 검사합니다.
 - `Run-LogicTests.ps1`, `Run-KeyViewerTests.ps1`, `Run-AlphaTests.ps1`: 저장 형식·배치·입력·누적·판정·문자열 표시 회귀를 검사합니다.
 - `Run-RepositoryTests.ps1`: 소스 폴더, 프로젝트 경계, 문서 링크를 확인합니다.
+- `Run-FeedbackV2Tests.ps1`, `Run-FeedbackV4Tests.ps1`, `Run-FeedbackV5Tests.ps1`, `Run-FeedbackV6Tests.ps1`, `Run-NewOverlayTests.ps1`, `Run-UserAdjustments.ps1`: 이전 피드백 반영분(색·팔레트·저장, 판정 표시와 게임 판정 연동, 키뷰어 배치, 사용자 지정 문구·최고 진행도, 정확도 표시)의 회귀를 검사합니다.
+- `Run-DistributionNoticeTests.ps1`: 배포 ZIP·EXE의 라이선스 고지와 출처 기록을 검사합니다(`-InstallerOnly`).
 - `Installer/Run-InstallerTests.ps1`, `Run-InstallerUiTests.ps1`, `Verify-Shipping.ps1`: 임시 게임 폴더의 설치·업데이트·실패 복구·사용자 파일 보존, 실제 WinForms UI, 내장 ZIP 무결성을 검사합니다.
 
 설치 엔진 검사는 실제 사용자 게임 폴더에 쓰지 않습니다. 실제 게임이 실행 중이면 배포 EXE의 임시 폴더 설치 검사를 생략하며, 프로세스 감지를 대체한 엔진 검사는 계속 실행할 수 있습니다. 실제 인게임 플레이와 UAC 클릭은 별도 확인 항목입니다.
+
+### 테스트 실행 환경
+
+PowerShell 테스트는 `Tests/TestAssemblies.ps1`로 게임 DLL을 불러옵니다. 2026-11-17 게임 업데이트 이후 게임에 포함된 `Newtonsoft.Json.dll`과 Unity의 `System.*` 사본은 .NET Framework의 강력한 이름 검증을 통과하지 못합니다. 게임은 Unity가 검증하지 않아 영향이 없지만, PowerShell은 이 파일을 불러오지 못합니다. 그래서 테스트는 서명이 올바른 같은 버전의 Newtonsoft.Json(Visual Studio Build Tools의 NuGet 폴더, 또는 환경 변수 `GHOSTIFY_TEST_NEWTONSOFT`로 지정한 파일)을 대신 불러오고, 검증에 실패하는 다른 서명 DLL은 건너뜁니다. 배포 빌드는 계속 게임의 사본을 참조합니다.
+
+Unity 밖에서는 실행할 수 없는 네이티브 호출(`UnityEngine.Time` 등)에 닿는 경우는 실패 대신 `UNVERIFIED outside Unity`로 표시하며, 같은 동작은 대역을 쓰는 하네스(`AttemptTrackerHarness` 등)가 검사합니다. 설치된 게임이 `GameCompatibility.json`의 지원 빌드와 다르면 `Run-StandaloneAlphaTests.ps1`은 `WARN`만 출력하고, 배포 전 `Verify-Shipping.ps1`이 실패로 막습니다.
+
+`Assets/`와 `Licenses/`의 파일은 `.gitattributes`에서 줄바꿈 변환을 끄므로, 체크아웃한 바이트가 원본과 같아야 하는 해시 검사가 Windows에서도 통과합니다.
+
+`Run-FeedbackTests.ps1`, `Run-FeedbackV3Tests.ps1`, `Run-EnterMapTests.ps1`은 게임의 네이티브 SkyHook 키 매퍼를 호출하므로 PowerShell 7(`pwsh`)에서만 실행되며, `Run-AllTests.ps1`에 포함되지 않습니다.
 
 산출물은 `bin/Release/GhostifyOverlay/`, `dist/GhostifyOverlay-Setup-<버전>.exe`, `dist/GhostifyOverlay-<버전>.zip`, `dist/SHA256SUMS.txt`입니다.
 - `Run-KeyPresetTests.ps1`: 실제 프리셋 서비스·저장·어댑터에서 이름과 키 설정 왕복, 모든 배치 조합, 기존 설정 보존, 가져오기 검증, 저장 실패·복구·되돌리기를 검사합니다.

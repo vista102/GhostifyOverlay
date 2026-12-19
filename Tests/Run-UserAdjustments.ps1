@@ -1,7 +1,7 @@
 ﻿param([string]$GameDir='C:\Program Files (x86)\Steam\steamapps\common\A Dance of Fire and Ice')
 $ErrorActionPreference='Stop'
 $managed=Join-Path $GameDir 'A Dance of Fire and Ice_Data\Managed'
-foreach($dir in @($managed,(Join-Path $managed 'UnityModManager'))){foreach($file in Get-ChildItem -LiteralPath $dir -Filter '*.dll'){try{[Reflection.Assembly]::LoadFrom($file.FullName)|Out-Null}catch{}}}
+. (Join-Path $PSScriptRoot 'TestAssemblies.ps1'); Import-GameAssemblies $managed -ModManager
 $project=Split-Path $PSScriptRoot
 $mod=[Reflection.Assembly]::LoadFrom((Join-Path $project 'bin\Release\GhostifyOverlay\GhostifyOverlay.dll'))
 $flags=[Reflection.BindingFlags]'Public,NonPublic,Static,Instance'
@@ -29,13 +29,10 @@ $keySettings=[Activator]::CreateInstance((T 'KeyViewerContents.KeyViewerSetting'
 $keySettings.SchemaVersion=1;$keySettings.XLocation=375;$keySettings.YLocation=420;$keySettings.Size=1.4;$keySettings.key16Text[0]='alias'
 $normalized=Invoke-Method (T 'KeyViewerContents.KeyViewerStore') 'Normalize' @($keySettings)
 $pressed=Invoke-Method (T 'KeyViewerContents.KeyViewerColorConverter') 'Format' @($normalized.BackgroundClicked)
-Check ($pressed -eq '#FFC939FF' -and $normalized.SchemaVersion -eq 3) 'old orange key theme migrates to the attached yellow'
+$defaultPressed=Invoke-Method (T 'KeyViewerContents.KeyViewerColorConverter') 'Format' @(([Activator]::CreateInstance((T 'KeyViewerContents.KeyViewerSetting'))).BackgroundClicked)
+Check ($pressed -eq $defaultPressed -and $normalized.SchemaVersion -eq 5) 'old orange key theme migrates to the current default pressed color (white since 0.4.13)'
 Check ($normalized.XLocation -eq 375 -and $normalized.YLocation -eq 420 -and [Math]::Abs($normalized.Size-1.4) -lt .001 -and $normalized.key16Text[0] -eq 'alias') 'theme migration preserves key position, scale and aliases'
-$layout=[Activator]::CreateInstance((T 'LayoutData'))
-$saved=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'UserSavedLayout-20261002.json') -Raw|ConvertFrom-Json
-$matches=$true
-foreach($property in $saved.PSObject.Properties){$actual=$layout.GetType().GetField($property.Name).GetValue($layout);if($property.Name -eq 'SchemaVersion'){$matches=$matches -and $actual -eq $property.Value}else{$matches=$matches -and $actual -eq [float]$property.Value}}
-Check $matches 'fresh defaults match every saved overlay position and scale'
+# Default overlay positions and scales are checked against Tests/Data/FactoryDefaults.json by Run-FactoryDefaultsTests.ps1.
 $accuracy=T 'OverlayAccuracy'
 foreach($invalid in @([float]::NaN,[float]::PositiveInfinity,[float]::NegativeInfinity)) {
     Check ((Invoke-Method $accuracy 'DisplayKey' @($invalid)) -eq 10000) ('uninitialized accuracy has a finite 100.00% display: '+$invalid)

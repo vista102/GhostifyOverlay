@@ -2,7 +2,7 @@
 $project=Split-Path $PSScriptRoot
 $managed='C:\Program Files (x86)\Steam\steamapps\common\A Dance of Fire and Ice\A Dance of Fire and Ice_Data\Managed'
 $json=Join-Path $managed 'Newtonsoft.Json.dll'
-[Reflection.Assembly]::LoadFrom($json)|Out-Null
+. (Join-Path $PSScriptRoot 'TestAssemblies.ps1'); Import-Newtonsoft $managed|Out-Null
 $fixture=Join-Path $project ('Backups\ArchitectureTests-'+[Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $fixture -Force|Out-Null
 $sources=@(Get-ChildItem -LiteralPath (Join-Path $project 'src/Mod/Application') -Filter *.cs -Recurse -File|ForEach-Object FullName)

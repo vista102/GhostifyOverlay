@@ -2,9 +2,7 @@
 $ErrorActionPreference='Stop'
 $project=Split-Path $PSScriptRoot
 $managed=Join-Path $GameDir 'A Dance of Fire and Ice_Data\Managed'
-foreach($directory in @($managed,(Join-Path $managed 'UnityModManager'))){
-    foreach($file in Get-ChildItem -LiteralPath $directory -Filter *.dll){try{[Reflection.Assembly]::LoadFrom($file.FullName)|Out-Null}catch{}}
-}
+. (Join-Path $PSScriptRoot 'TestAssemblies.ps1'); Import-GameAssemblies $managed -ModManager
 $mod=[Reflection.Assembly]::LoadFrom((Join-Path $project 'bin\Release\GhostifyOverlay\GhostifyOverlay.dll'))
 $flags=[Reflection.BindingFlags]'Public,NonPublic,Static,Instance'
 $passed=0
@@ -19,9 +17,10 @@ function Json($value){,([Newtonsoft.Json.Linq.JObject]::FromObject($value.PSObje
 function Compare-Profile($expected,$actual,[string]$path){
     if($expected.get_Type() -eq 'Object'){
         Check ($actual.get_Type() -eq 'Object') ($path+' object')
+        # The reference holds the approved values from the supplied 0.5.2 profile, not every field.
         $expectedNames=@($expected.Properties()|ForEach-Object Name)
         $actualNames=@($actual.Properties()|ForEach-Object Name)
-        Check ((($expectedNames|Sort-Object)-join ',') -ceq (($actualNames|Sort-Object)-join ',')) ($path+' field set')
+        Check (@($expectedNames|Where-Object {$actualNames -cnotcontains $_}).Count -eq 0) ($path+' has every reference field')
         foreach($name in $expectedNames){Compare-Profile $expected[$name] $actual[$name] ($path+'.'+$name)}
     }elseif($expected.get_Type() -eq 'Array'){
         Check ($actual.get_Type() -eq 'Array' -and $expected.get_Count() -eq $actual.get_Count()) ($path+' array length')
@@ -33,13 +32,13 @@ function Compare-Profile($expected,$actual,[string]$path){
     }
 }
 $expected=[Newtonsoft.Json.Linq.JObject]::Parse([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Data/FactoryDefaults.json')))
-Check ($expected['Settings']['Overlay']['FullAttempts'].get_Count() -eq 0 -and $expected['Settings']['Overlay']['FullProgressAttempts'].get_Count() -eq 0) 'reference profile has no personal attempt records'
+Check (@('FullAttempts','FullProgressAttempts','BestProgress'|Where-Object {$null -ne $expected['Overlay'][$_]}).Count -eq 0) 'reference profile has no personal attempt records'
 $fixture=Join-Path $project ('Backups/FactoryDefaults-20261027/Storage-'+[Guid]::NewGuid().ToString('N'))
 Call (T 'SettingsStore') 'Initialize' @($fixture)|Out-Null
 $settings=Call (T 'SettingsStore') 'Load' @()
 $keys=(T 'KeyViewerContents.KeyViewerStore').GetField('Settings',$flags).GetValue($null)
 $layout=(T 'LayoutStore').GetField('Current',$flags).GetValue($null)
-Compare-Profile $expected['Settings'] (Json $settings) 'fresh.Settings'
+Compare-Profile $expected['Overlay'] (Json $settings)['Overlay'] 'fresh.Settings.Overlay'
 Compare-Profile $expected['KeyViewer'] (Json $keys) 'fresh.KeyViewer'
 Compare-Profile $expected['Layout'] (Json $layout) 'fresh.Layout'
 $counts=(T 'KeyViewerContents.KeyCountData').GetField('Instance',$flags).GetValue($null)
@@ -89,7 +88,7 @@ Check ($reset.Overlay.FullAttempts['test-record'] -eq 17 -and $reset.Overlay.Ful
 $resetJson=Json $reset
 $resetJson['Overlay']['FullAttempts'].RemoveAll()
 $resetJson['Overlay']['FullProgressAttempts'].RemoveAll()
-Compare-Profile $expected['Settings'] $resetJson 'reset.Settings'
+Compare-Profile $expected['Overlay'] $resetJson['Overlay'] 'reset.Settings.Overlay'
 Call (T 'LayoutStore') 'Reset' @()|Out-Null
 Compare-Profile $expected['Layout'] (Json ((T 'LayoutStore').GetField('Current',$flags).GetValue($null))) 'reset.Layout'
 $newKeys=[Activator]::CreateInstance((T 'KeyViewerContents.KeyViewerSetting'))
@@ -99,7 +98,7 @@ $freshKeys=[Activator]::CreateInstance((T 'KeyViewerContents.KeyViewerSetting'))
 Check ($freshKeys.key10[0] -eq [UnityEngine.KeyCode]::Tab) 'default binding arrays are independent between instances'
 Check ($counts.Count[0] -eq 42 -and $counts.TotalCount -eq 77) 'appearance reset leaves existing key counts untouched'
 $legacy=Call (T 'SettingsStore') 'Deserialize' @('{"SchemaVersion":4,"Overlay":{"ShowAccuracy":true,"ValueColor":"#123456FF"}}')
-Check (!$legacy.Chatter.Enabled -and $legacy.Chatter.IntervalMilliseconds -eq 100 -and $legacy.Overlay.LineSpacing -eq 0 -and $legacy.Overlay.ShowAccuracy) 'old settings gain disabled chatter and unchanged spacing while preserving existing choices'
+Check ($legacy.Chatter.Enabled -and $legacy.Chatter.IntervalMilliseconds -eq 70 -and $legacy.Overlay.LineSpacing -eq 0 -and $legacy.Overlay.ShowAccuracy) 'old settings gain the 0.5.2 chatter default (ON / 70ms) and unchanged spacing while preserving existing choices'
 $legacy.Chatter=$null
 $legacy.Overlay.LineSpacing=[float]::NaN
 Call (T 'SettingsNormalization') 'Normalize' @($legacy)|Out-Null

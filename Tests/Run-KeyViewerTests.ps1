@@ -1,12 +1,17 @@
 ﻿param([string]$GameDir='C:\Program Files (x86)\Steam\steamapps\common\A Dance of Fire and Ice')
 $ErrorActionPreference='Stop'
 $managed=Join-Path $GameDir 'A Dance of Fire and Ice_Data\Managed'
-foreach($dir in @($managed,(Join-Path $managed 'UnityModManager'))) {
-    Get-ChildItem -LiteralPath $dir -Filter *.dll | ForEach-Object {try {[Reflection.Assembly]::LoadFrom($_.FullName)|Out-Null} catch {}}
-}
+. (Join-Path $PSScriptRoot 'TestAssemblies.ps1'); Import-GameAssemblies $managed -ModManager
 $project=Split-Path $PSScriptRoot
 $mod=[Reflection.Assembly]::LoadFrom((Join-Path $project 'bin\Release\GhostifyOverlay\GhostifyOverlay.dll'))
-Add-Type -Path (Join-Path $PSScriptRoot 'KeyViewerTests.cs') -ReferencedAssemblies 'System.Core'
+# Compile with Roslyn: Windows PowerShell's Add-Type only understands C# 5.
+$work=Join-Path ([IO.Path]::GetTempPath()) ('Ghostify-KeyViewerTests-'+[Guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $work -Force|Out-Null
+$compiler='C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\MSBuild\Current\Bin\Roslyn\csc.exe'
+$harness=Join-Path $work 'KeyViewerTests.dll'
+& $compiler /nologo /target:library /langversion:latest /r:System.Core.dll "/out:$harness" (Join-Path $PSScriptRoot 'KeyViewerTests.cs')
+if($LASTEXITCODE -ne 0){throw 'Key viewer test harness failed to compile'}
+[Reflection.Assembly]::LoadFrom($harness)|Out-Null
 $results=[KeyViewerTests]::Run($mod)
 $results
 $passed=$results.Count

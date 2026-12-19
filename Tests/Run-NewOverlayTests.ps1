@@ -1,7 +1,7 @@
 ﻿param([string]$GameDir='C:\Program Files (x86)\Steam\steamapps\common\A Dance of Fire and Ice')
 $ErrorActionPreference='Stop'
 $project=Split-Path $PSScriptRoot;$managed=Join-Path $GameDir 'A Dance of Fire and Ice_Data/Managed'
-foreach($folder in @($managed,(Join-Path $managed 'UnityModManager'))){Get-ChildItem $folder -Filter *.dll|ForEach-Object{try{[Reflection.Assembly]::LoadFrom($_.FullName)|Out-Null}catch{}}}
+. (Join-Path $PSScriptRoot 'TestAssemblies.ps1'); Import-GameAssemblies $managed -ModManager
 $mod=[Reflection.Assembly]::LoadFrom((Join-Path $project 'bin/Release/GhostifyOverlay/GhostifyOverlay.dll'));$flags=[Reflection.BindingFlags]'Public,NonPublic,Static,Instance';$passed=0
 function T($n){$mod.GetType('DonQuixoteOverlay.'+$n,$true)}
 function Check($v,$m){if(!$v){throw ('FAIL '+$m)};$script:passed++;'PASS '+$m}

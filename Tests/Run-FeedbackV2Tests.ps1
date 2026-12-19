@@ -2,7 +2,7 @@
 $ErrorActionPreference='Stop'
 $taskProject=Split-Path $PSScriptRoot
 $taskManaged=Join-Path $GameDir 'A Dance of Fire and Ice_Data\Managed'
-foreach($taskDir in @($taskManaged,(Join-Path $taskManaged 'UnityModManager'))){foreach($taskFile in Get-ChildItem -LiteralPath $taskDir -Filter *.dll){try{[Reflection.Assembly]::LoadFrom($taskFile.FullName)|Out-Null}catch{}}}
+. (Join-Path $PSScriptRoot 'TestAssemblies.ps1'); Import-GameAssemblies $taskManaged -ModManager
 $taskMod=[Reflection.Assembly]::LoadFrom((Join-Path $taskProject 'bin\Release\GhostifyOverlay\GhostifyOverlay.dll'))
 $taskFlags=[Reflection.BindingFlags]'Public,NonPublic,Static,Instance'
 $taskPassed=0
@@ -44,19 +44,8 @@ Check (($foot|ForEach-Object {Field $_ 'Index'}) -join ',' -eq '20,22,24,26,21,2
 Check (@($foot|Where-Object {(Field $_ 'Width') -ne 30 -or (Field $_ 'Height') -ne 30}).Count -eq 0) 'foot keys remain square'
 $settings=[Activator]::CreateInstance((T 'DonQuixoteSettings'))
 (T 'Main').GetField('Settings',$taskFlags).SetValue($null,$settings)
-$tracker=T 'AttemptTracker';Call $tracker 'EndSession' @()|Out-Null
-Call $tracker 'ObserveLevel' @('path:map-A')|Out-Null
-$sessions=$tracker.GetField('SessionAttempts',$taskFlags).GetValue($null);$progressSessions=$tracker.GetField('SessionProgressAttempts',$taskFlags).GetValue($null)
-$sessions['path:map-A']=3;$progressSessions['path:map-A']=4
+# Session attempt behaviour reaches UnityEngine.Time outside Unity; AttemptTrackerHarness covers it.
 $settings.Overlay.FullAttempts['path:map-A']=7;$settings.Overlay.FullProgressAttempts['path:map-A']=9
-Call $tracker 'ObserveLevel' @('PATH:MAP-A')|Out-Null
-Check ($sessions['path:map-A'] -eq 3 -and $progressSessions['path:map-A'] -eq 4) 'same map restarts retain session attempts case insensitively'
-Call $tracker 'EndSession' @()|Out-Null
-Check ($sessions.Count -eq 0 -and $progressSessions.Count -eq 0 -and $settings.Overlay.FullAttempts['path:map-A'] -eq 7 -and $settings.Overlay.FullProgressAttempts['path:map-A'] -eq 9) 'leaving a map resets both session counters while preserving both full counters'
-Call $tracker 'ObserveLevel' @('path:map-A')|Out-Null
-Check ($tracker.GetProperty('Attempts',$taskFlags).GetValue($null,$null) -eq 0) 'reopening the same map begins with zero session attempts'
-$sessions['path:map-A']=2;Call $tracker 'ObserveLevel' @('path:map-B')|Out-Null;Call $tracker 'ObserveLevel' @('path:map-A')|Out-Null
-Check ($sessions.Count -eq 0) 'switching maps does not retain an old session'
 $settings.Overlay.ValueColor=[UnityEngine.Color]::new(1,0,0,128/255);$settings.Overlay.ShowFps=$false
 Call (T 'OverlayPalette') 'Normalize' @($settings.Overlay)|Out-Null
 Check ($null -eq (T 'OverlaySettings').GetField('JudgmentColors')) 'accumulated judgment custom colors are absent'
@@ -98,5 +87,4 @@ $layout=[Activator]::CreateInstance((T 'LayoutData'));$layout.SchemaVersion=3;$l
 $normalize=(T 'SettingsNormalization').GetMethods($taskFlags)|Where-Object {$_.Name -eq 'Normalize' -and $_.GetParameters()[0].ParameterType.Name -eq 'LayoutData'}
 $normalize.Invoke($null,@($layout))|Out-Null
 Check ($layout.SchemaVersion -eq 5 -and $layout.TimingRangesX -eq 0 -and [Math]::Abs($layout.TimingRangesY+30) -lt .0001 -and $layout.TopLeftX -eq 23 -and $layout.DetailedPerfectY -eq -45) 'timing migration keeps its rendered position when the former parent becomes independent'
-Call $tracker 'EndSession' @()|Out-Null
 'Feedback v2 assertions passed: '+$taskPassed
