@@ -60,7 +60,7 @@ namespace GhostifySetup {
             byte[] oldConfig = File.ReadAllBytes(Config(fresh));
             var install = engine.Install(fresh);
             Check(install.Success && Directory.Exists(Target(fresh)), "fresh install succeeds in a Unicode path");
-            Check(Directory.GetFiles(Target(fresh), "*", SearchOption.AllDirectories).Length == 15, "exactly fifteen mod files including the license policy and third-party notices are installed");
+            Check(Directory.GetFiles(Target(fresh), "*", SearchOption.AllDirectories).Length == 14, "exactly fourteen mod files including the license policy and third-party notices are installed");
             Check(!engine.Inspect(fresh).VerifiedGameBuild && engine.Inspect(fresh).Compatibility == "3.4.0용 · 현재 빌드 미검증", "installer identifies an unverified build and its target game version without naming the Steam default branch");
             string gameAssembly = Path.Combine(fresh, InstallerEngine.GameName + "_Data", "Managed", "Assembly-CSharp.dll");
             File.WriteAllText(gameAssembly, "controlled compatible SDK fingerprint");
@@ -80,10 +80,13 @@ namespace GhostifySetup {
             }
             var userSnapshot = Snapshot(data);
             Check(engine.Inspect(fresh).IsUpdate, "existing Ghostify installation is recognized as an update");
+            string retired = Path.Combine(Target(fresh), "Assets", "GmarketSansTTFLight.ttf"); File.WriteAllText(retired, "OLD-UNUSED-FONT");
             var update = engine.Install(fresh);
+            Check(update.Success && !File.Exists(retired) && File.ReadAllText(Path.Combine(update.Backup, "previous-mod", "Assets", "GmarketSansTTFLight.ttf")) == "OLD-UNUSED-FONT", "update removes the retired Light font and keeps it in the backup");
             Check(update.Success && Same(userSnapshot, data), "update preserves all ten settings, preset and backup files byte for byte");
             Check(Same(userSnapshot, Path.Combine(update.Backup, "previous-mod", "UserData")), "update backup includes existing user data");
             Check(File.Exists(Path.Combine(update.Backup, "installation.json")), "successful install writes a recovery receipt");
+            File.WriteAllText(retired, "OLD-UNUSED-FONT");
             var modSnapshot = Snapshot(Target(fresh)); byte[] paramsSnapshot = File.ReadAllBytes(Config(fresh));
             Check(Fails(() => engine.Install(fresh, (p, s) => { if (p == 75) throw new IOException("simulated disk failure"); })), "failure after copying files is reported");
             Check(Same(modSnapshot, Target(fresh)) && File.ReadAllBytes(Config(fresh)).SequenceEqual(paramsSnapshot), "file-stage failure restores the complete previous mod and UMM bytes");

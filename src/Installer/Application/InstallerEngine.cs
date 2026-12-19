@@ -19,6 +19,9 @@ namespace GhostifySetup
         public const string ModId = "GhostifyOverlay";
         // Releases up to 0.5.6 wrote this Id to Info.json, and releases before 0.4.5 also used it as the folder name.
         public const string LegacyModId = "DonQuixoteOverlay";
+        // Files earlier versions shipped that are no longer part of the package. An update removes
+        // them; a failed update restores them from the previous-mod backup like any touched file.
+        internal static readonly string[] RetiredFiles = { "Assets/GmarketSansTTFLight.ttf" };
         public const string ModFolder = "Ghostify Overlay";
         public const string GameName = "A Dance of Fire and Ice";
         private readonly byte[] _payload;
@@ -43,7 +46,7 @@ namespace GhostifySetup
             _gameRunning = gameRunning ?? GameRunning;
             _payload = payload;
             _manifest = new JavaScriptSerializer().Deserialize<PackageManifest>(manifest);
-            if (_manifest == null || _manifest.Files == null || _manifest.Files.Length != 15 || string.IsNullOrEmpty(_manifest.Version) || _manifest.GameCompatibility == null || string.IsNullOrWhiteSpace(_manifest.GameCompatibility.GameVersion) || string.IsNullOrWhiteSpace(_manifest.GameCompatibility.Branch) || _manifest.GameCompatibility.AssemblySha256 == null || _manifest.GameCompatibility.AssemblySha256.Length != 64)
+            if (_manifest == null || _manifest.Files == null || _manifest.Files.Length != 14 || string.IsNullOrEmpty(_manifest.Version) || _manifest.GameCompatibility == null || string.IsNullOrWhiteSpace(_manifest.GameCompatibility.GameVersion) || string.IsNullOrWhiteSpace(_manifest.GameCompatibility.Branch) || _manifest.GameCompatibility.AssemblySha256 == null || _manifest.GameCompatibility.AssemblySha256.Length != 64)
                 throw new InvalidDataException("설치 파일 정보가 올바르지 않습니다.");
             if (!System.Version.TryParse(_manifest.GameCompatibility.MinimumModManager, out _minimumModManager))
                 throw new InvalidDataException("Unity Mod Manager 최소 버전 정보가 올바르지 않습니다.");
@@ -265,6 +268,16 @@ namespace GhostifySetup
                             Directory.CreateDirectory(Path.GetDirectoryName(output));
                             touched.Add(file.Path);
                             AtomicBytes(output, File.ReadAllBytes(Child(stage, file.Path)));
+                        }
+
+                        foreach (string retired in RetiredFiles)
+                        {
+                            string output = Child(state.Target, retired);
+                            NoRedirect(output);
+                            if (!File.Exists(output))
+                                continue;
+                            touched.Add(retired);
+                            File.Delete(output);
                         }
 
                         report(75, "Ghostify Overlay를 활성화하고 있습니다.");

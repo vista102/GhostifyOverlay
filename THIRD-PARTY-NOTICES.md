@@ -3,7 +3,7 @@
 | 구성 요소 | 사용 범위 | 저작권·라이선스 전문 |
 |---|---|---|
 | [JipperResourcePack](https://github.com/Jongye0l/JipperResourcePack) — Jongyeol | 수정한 키뷰어 코드 일부, 어템의 레벨 해시 판별 기준 참고 | [BSD-3-Clause](Licenses/JipperResourcePack-BSD-3-Clause.txt) |
-| Gmarket Sans Light / Medium | UI·오버레이·설치 프로그램 글꼴 | [동봉된 OFL](Assets/GmarketSans-OFL.txt) |
+| Gmarket Sans Medium | UI·오버레이·설치 프로그램 글꼴 | [동봉된 OFL](Assets/GmarketSans-OFL.txt) |
 | Noto Sans KR | 한글 등 누락 글리프 보완 | [SIL OFL 1.1](Assets/NotoSansKR-OFL.txt) |
 
 키뷰어 기준 커밋은 `ac6d6410571ee7d585aedce7f5085de34f615af2`이며 [원본 파일 기록](Licenses/JipperResourcePack-source.json)을 제공합니다. Noto Sans KR의 변환·출처는 [폰트 기록](Assets/NotoSansKR-source.json)에 있습니다.
@@ -20,7 +20,7 @@
 
 JipperResourcePack 유래 부분의 원저작권은 Copyright (c) 2024, Jongyeol입니다. 소스에는 원저작권·BSD 세 조건·면책 전문을 유지하고, 바이너리 배포에는 해당 전문을 동봉합니다. 원저작자·기여자가 Ghostify를 공식 승인·추천한 것처럼 홍보하지 않습니다. 현재 수정 파일 목록은 `Licenses/JipperResourcePack-source.json`의 `derivedFiles`에 기록합니다.
 
-Noto Sans KR은 기록된 가변 폰트에서 Regular 400으로 변환한 버전입니다. Reserved Font Name 'Source'를 사용하지 않으며 기존 저작권·OFL 전문을 보존합니다. Gmarket Sans는 제공된 Light/Medium 파일과 동봉된 공급자 라이선스를 그대로 유지합니다.
+Noto Sans KR은 기록된 가변 폰트에서 Regular 400으로 변환한 버전입니다. Reserved Font Name 'Source'를 사용하지 않으며 기존 저작권·OFL 전문을 보존합니다. Gmarket Sans는 제공된 Medium 파일과 동봉된 공급자 라이선스를 그대로 유지합니다. 쓰이지 않던 Light 파일은 0.5.7 이후 배포에서 뺐습니다.
 
 설치기의 `Mascot.png`와 변환 아이콘 `Ghostify.ico`는 사용자 제공 리소스이며, 프로젝트 소유자는 2026-11-02 직접 제작 또는 Ghostify 포함 배포 허락을 받았음을 확인했습니다. 이미지에 BSD·OFL이나 제3자 재사용 허락을 부여하지 않습니다.
 
