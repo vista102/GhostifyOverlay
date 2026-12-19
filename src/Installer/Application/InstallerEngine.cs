@@ -137,7 +137,9 @@ namespace GhostifySetup
             string gameAssembly = Child(managed, "Assembly-CSharp.dll");
             NoRedirect(gameAssembly);
             result.VerifiedGameBuild = File.Exists(gameAssembly) && HashFile(gameAssembly).Equals(_manifest.GameCompatibility.AssemblySha256, StringComparison.OrdinalIgnoreCase);
-            result.Compatibility = _manifest.GameCompatibility.GameVersion + " " + _manifest.GameCompatibility.Branch + (result.VerifiedGameBuild ? " · 빌드 확인 완료" : "용 · 현재 빌드 미검증");
+            // The Steam default branch needs no label; other branches (such as alpha) are named.
+            string branch = string.Equals(_manifest.GameCompatibility.Branch, "public", StringComparison.OrdinalIgnoreCase) ? "" : " " + _manifest.GameCompatibility.Branch;
+            result.Compatibility = _manifest.GameCompatibility.GameVersion + branch + (result.VerifiedGameBuild ? " · 빌드 확인 완료" : "용 · 현재 빌드 미검증");
             if (result.IsUpdate)
             {
                 string info = Child(previousTarget, "Info.json");

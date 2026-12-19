@@ -39,8 +39,8 @@ $taskReport=Join-Path $taskWork 'Verify.json'
 $taskArguments='--verify "'+$GameDir+'" "'+$taskReport+'"'
 $taskProcess=Start-Process -FilePath $taskExe -ArgumentList $taskArguments -WindowStyle Hidden -Wait -PassThru
 $taskResult=Get-Content -LiteralPath $taskReport -Raw -Encoding UTF8|ConvertFrom-Json
-if($taskProcess.ExitCode -ne 0 -or !$taskResult.VerifiedGameBuild){throw 'Shipping EXE could not verify the installed alpha SDK'}
-'PASS shipping EXE read-only verification recognizes installed 3.4.0 alpha'
+if($taskProcess.ExitCode -ne 0 -or !$taskResult.VerifiedGameBuild){throw 'Shipping EXE could not verify the installed game build listed in GameCompatibility.json'}
+'PASS shipping EXE read-only verification recognizes the installed game build ('+$taskResult.Compatibility+')'
 if(Get-Process -Name 'A Dance of Fire and Ice' -ErrorAction SilentlyContinue){
     $taskFixture=Join-Path $taskWork 'Blocked-game 한글 경로';New-Item -ItemType Directory -Path $taskFixture|Out-Null
     [IO.File]::WriteAllText((Join-Path $taskFixture 'A Dance of Fire and Ice.exe'),'fixture')

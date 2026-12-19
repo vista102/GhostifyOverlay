@@ -61,7 +61,7 @@ namespace GhostifySetup {
             var install = engine.Install(fresh);
             Check(install.Success && Directory.Exists(Target(fresh)), "fresh install succeeds in a Unicode path");
             Check(Directory.GetFiles(Target(fresh), "*", SearchOption.AllDirectories).Length == 15, "exactly fifteen mod files including the license policy and third-party notices are installed");
-            Check(!engine.Inspect(fresh).VerifiedGameBuild && engine.Inspect(fresh).Compatibility.Contains("3.4.0 alpha"), "installer identifies an unverified build and its target game version");
+            Check(!engine.Inspect(fresh).VerifiedGameBuild && engine.Inspect(fresh).Compatibility == "3.4.0용 · 현재 빌드 미검증", "installer identifies an unverified build and its target game version without naming the Steam default branch");
             string gameAssembly = Path.Combine(fresh, InstallerEngine.GameName + "_Data", "Managed", "Assembly-CSharp.dll");
             File.WriteAllText(gameAssembly, "controlled compatible SDK fingerprint");
             var compatibleManifest = new JavaScriptSerializer().Deserialize<PackageManifest>(manifest);

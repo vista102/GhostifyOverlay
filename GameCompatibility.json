@@ -1,9 +1,9 @@
 {
   "GameVersion": "3.4.0",
-  "Branch": "alpha",
-  "SteamBuild": "26311090",
+  "Branch": "public",
+  "SteamBuild": "26397875",
   "Revision": "r150",
   "UnityVersion": "6000.3.25f1",
-  "AssemblySha256": "99DE70D5B903607D88722549640E9051349811BBA073602CE6FD77C4F8B70F6C",
+  "AssemblySha256": "EC0D7C3889696C5605D6DB4F443FD387F8668A90BA7B4DD2A1A2DA64B5ADA5BC",
   "MinimumModManager": "0.32.5"
 }

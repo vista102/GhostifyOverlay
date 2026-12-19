@@ -19,7 +19,7 @@
 | 항목 | 지원 환경 |
 |---|---|
 | 운영체제 | Windows 10 / 11 |
-| 게임 | 얼불춤 3.4.0 alpha · build 26311090 |
+| 게임 | 얼불춤 3.4.0 (Steam 기본 브랜치) · build 26397875 |
 | 모드 매니저 | Unity Mod Manager 0.32.5 이상 |
 | 실행 환경 | .NET Framework 4.8 |
 

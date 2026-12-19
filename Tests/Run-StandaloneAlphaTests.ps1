@@ -22,7 +22,7 @@ $taskCompatibility=Get-Content -LiteralPath (Join-Path $taskProject 'GameCompati
 # A game update changes these bytes. Declaring the new build supported is a release decision
 # that Installer/Verify-Shipping.ps1 enforces, so a mismatch here is reported, not failed.
 $taskInstalledHash=(Get-FileHash -LiteralPath (Join-Path $taskManaged 'Assembly-CSharp.dll')).Hash
-if($taskInstalledHash -eq $taskCompatibility.AssemblySha256){Check $true ('installed alpha matches the compatibility manifest (build '+$taskCompatibility.SteamBuild+')')}
+if($taskInstalledHash -eq $taskCompatibility.AssemblySha256){Check $true ('installed game matches the compatibility manifest (build '+$taskCompatibility.SteamBuild+')')}
 else{'WARN installed Assembly-CSharp '+$taskInstalledHash+' is not the supported build '+$taskCompatibility.SteamBuild+' in GameCompatibility.json'}
 'Standalone alpha SDK assertions passed: '+$taskPassed
 $taskFixture=Join-Path $taskProject ('Backups\Feedback-0.4.10\Input-'+[Guid]::NewGuid().ToString('N'))
