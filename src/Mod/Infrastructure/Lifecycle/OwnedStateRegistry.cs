@@ -24,24 +24,11 @@ namespace DonQuixoteOverlay
         }
 
         private readonly Dictionary<TTarget, TState> _states = new Dictionary<TTarget, TState>(new ReferenceComparer());
-        internal int Count
-        {
-            get
-            {
-                return _states.Count;
-            }
-        }
-
         internal void Remember(TTarget target, TState state, bool firstOnly = true)
         {
             if (target == null || (firstOnly && _states.ContainsKey(target)))
                 return;
             _states[target] = state;
-        }
-
-        internal bool TryGet(TTarget target, out TState state)
-        {
-            return _states.TryGetValue(target, out state);
         }
 
         internal void Restore(Action<TTarget, TState> restore, Predicate<TTarget> shouldRestore = null)

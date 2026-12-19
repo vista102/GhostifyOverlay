@@ -248,11 +248,6 @@ namespace DonQuixoteOverlay
             return startFloor > 1 || startedFromCheckpoint;
         }
 
-        public static int GetSessionAttempts(string levelKey, bool progress)
-        {
-            return GetByKey(progress ? SessionProgressAttempts : SessionAttempts, levelKey);
-        }
-
         internal static void ObserveLevel(string key)
         {
             if (string.IsNullOrEmpty(key)) return;

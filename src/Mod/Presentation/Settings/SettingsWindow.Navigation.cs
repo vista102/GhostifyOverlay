@@ -108,13 +108,5 @@ namespace DonQuixoteOverlay
             text.textWrappingMode = TextWrappingModes.Normal; text.overflowMode = TextOverflowModes.Overflow; text.richText = false;
             _liveRefresh.Add(() => { string value = get(); if (text.text != value) text.text = value; });
         }
-        private void ChoiceRow(string title, Func<string> current, string[] names, Action<int> choose)
-        {
-            var row = Row(44);
-            DarkNeonUi.Text(title, row.transform, Vector2.zero, new Vector2(.33f, 1), 17, DQColors.Text, TextAlignmentOptions.Left, false);
-            var button = DarkNeonUi.Button("", row.transform, new Vector2(.35f, 0), Vector2.one, UiButtonKind.Secondary,
-                () => Choose(title, names, choose));
-            Action refresh = () => button.GetComponentInChildren<TMP_Text>().text = current() + "  ▾"; _refresh.Add(refresh); refresh();
-        }
     }
 }

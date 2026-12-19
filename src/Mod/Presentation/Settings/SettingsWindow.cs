@@ -303,39 +303,6 @@ namespace DonQuixoteOverlay
                 refresh();
         }
 
-        private void ValueButton(Func<string> text, Action action)
-        {
-            Button button = Button(text(), () =>
-            {
-                action();
-                foreach (Action refresh in _refresh)
-                    refresh();
-                Main.RequestSave();
-            });
-            _refresh.Add(() => button.GetComponentInChildren<TMP_Text>().text = text());
-        }
-
-        private void Numeric(string label, Func<float> get, Action<float> set)
-        {
-            GameObject row = Row(44);
-            DarkNeonUi.Text(label, row.transform, Vector2.zero, new Vector2(.66f, 1), 17, DQColors.Text, TextAlignmentOptions.Left, false).raycastTarget = false;
-            TMP_InputField input = DarkNeonUi.Input(label, row.transform, new Vector2(.69f, 0), Vector2.one, "값", true);
-            input.onSelect.AddListener(_ => StopCapture());
-            input.characterLimit = 12;
-            _refresh.Add(() => input.SetTextWithoutNotify(get().ToString("0.##", CultureInfo.InvariantCulture)));
-            input.onEndEdit.AddListener(text =>
-            {
-                float value;
-                if (float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value) && !float.IsNaN(value) && !float.IsInfinity(value))
-                {
-                    set(value);
-                    Main.RequestSave();
-                }
-
-                input.SetTextWithoutNotify(get().ToString("0.##", CultureInfo.InvariantCulture));
-            });
-        }
-
         private TMP_Text Label(string text, float height)
         {
             var label = DarkNeonUi.Text(text, Row(height).transform, Vector2.zero, Vector2.one, 16, DQColors.Text, TextAlignmentOptions.Left, false);

@@ -18,7 +18,6 @@ namespace DonQuixoteOverlay.KeyViewerContents
         public static KeyViewer Instance;
         public static KeyViewerSetting Settings => KeyViewerStore.Settings;
 
-        public static readonly byte[] BackSequence10 = [8, 9], BackSequence12 = [9, 8, 10, 11], BackSequence16 = [12, 13, 9, 8, 10, 11, 14, 15];
         public static RainManager RainManager;
         public GameObject KeyViewerObject, KeyViewerSizeObject;
         public KeyViewerUpdater Updater;

@@ -17,14 +17,6 @@ namespace DonQuixoteOverlay
         }
 
         private static readonly OwnedStateRegistry<scrHitTextMesh, State> States = new OwnedStateRegistry<scrHitTextMesh, State>();
-        internal static bool HasSnapshots
-        {
-            get
-            {
-                return States.Count > 0;
-            }
-        }
-
         internal static bool TryColor(HitMargin hit, HitMarginPerfectTextPreset preset, out Color color)
         {
             color = Color.white;

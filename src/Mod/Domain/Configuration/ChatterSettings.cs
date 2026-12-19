@@ -11,6 +11,6 @@ namespace DonQuixoteOverlay
         }
 
         public bool Enabled;
-        public int IntervalMilliseconds = 100;
+        public int IntervalMilliseconds;
     }
 }

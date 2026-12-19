@@ -72,31 +72,6 @@ namespace DonQuixoteOverlay
                 Revision++;
         }
 
-        internal static void ClearPrefix(string prefix)
-        {
-            var keys = new List<string>();
-            foreach (string key in Notices.Keys)
-                if (key.StartsWith(prefix, StringComparison.Ordinal))
-                    keys.Add(key);
-            foreach (string key in keys)
-                Clear(key);
-        }
-
-        internal static bool TryRun(string key, string label, Action action)
-        {
-            try
-            {
-                action();
-                Clear(key);
-                return true;
-            }
-            catch (Exception ex)
-            {
-                Failure(key, label, ex);
-                return false;
-            }
-        }
-
         internal static string Details()
         {
             var text = new StringBuilder();
